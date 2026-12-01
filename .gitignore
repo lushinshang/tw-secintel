@@ -1,0 +1,5 @@
+__pycache__/
+_site/
+incoming/
+*.tmp
+.DS_Store

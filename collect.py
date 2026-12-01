@@ -1,0 +1,333 @@
+"""收集公開資訊的「日期、標題、連結」。不抓任何文章內頁。
+
+每個來源獨立執行：一個失敗只記在 status.json，其他照跑。
+重大訊息與金管會 RSS 附帶的全文只在記憶體裡比對關鍵字，不寫出。
+
+用法：python3 collect.py --out incoming [--only cna,kev] [--ltn-days 3]
+"""
+import argparse
+import csv
+import datetime as dt
+import email.utils
+import html
+import io
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import rules
+
+UA = "intel-link-collector/1.0"  # 誠實標示為自動程式；不放個人或專案資訊
+DELAY = 1.5
+TIMEOUT = 40
+_last = [0.0]
+
+
+def get(url, data=None, headers=None, tries=2):
+    """失敗一律丟例外，由 main 記到該來源的狀態。"""
+    for i in range(tries):
+        wait = DELAY - (time.time() - _last[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last[0] = time.time()
+        try:
+            req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, **(headers or {})})
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+                return r.read().decode("utf-8-sig", "replace")
+        except urllib.error.HTTPError as e:
+            if i == tries - 1 or e.code not in (429, 500, 502, 503, 504):
+                raise
+            time.sleep(15)
+        except OSError:
+            if i == tries - 1:
+                raise
+            time.sleep(5)
+
+
+def clean(s):
+    return " ".join(html.unescape(re.sub(r"<!\[CDATA\[|\]\]>|<[^>]+>", "", s)).split())
+
+
+def tag(block, name):
+    m = re.search(rf"<{name}[^>]*>(.*?)</{name}>", block, re.S)
+    return clean(m.group(1)) if m else ""
+
+
+def rec(source, date, title, url, **extra):
+    return {"id": extra.pop("id", url), "date": date, "source": source, "title": title, "url": url, **extra}
+
+
+def sitemap(source, url):
+    blocks = re.findall(r"<url>(.*?)</url>", get(url), re.S)
+    if not blocks:
+        raise ValueError("sitemap 沒有任何 <url>")
+    out = []
+    for b in blocks:
+        u, t, d = tag(b, "loc"), tag(b, "news:title"), tag(b, "news:publication_date")[:10]
+        if u and t and d and rules.IT.search(t):
+            out.append(rec(source, d, t, u))
+    return out, len(blocks)
+
+
+def ithome(_):
+    out, n = [], 0
+    for feed in ("https://www.ithome.com.tw/rss", "https://www.ithome.com.tw/rss/security"):
+        items = re.findall(r"<item>(.*?)</item>", get(feed), re.S)
+        n += len(items)
+        for it in items:
+            u = tag(it, "guid") or tag(it, "link")
+            pub = tag(it, "pubDate")
+            d = pub[:10] if re.match(r"\d{4}-", pub) else email.utils.parsedate_to_datetime(pub).date().isoformat()
+            out.append(rec("iThome", d, tag(it, "title"), u))
+    if not n:
+        raise ValueError("RSS 沒有任何 <item>")
+    return list({r["id"]: r for r in out}.values()), n
+
+
+LTN_KEYWORDS = ["資安", "駭客", "駭", "個資外洩", "個資", "勒索", "網攻", "網路攻擊", "DDoS", "當機", "故障", "斷線",
+                "系統異常", "中斷", "外洩", "盜用", "盜轉", "釣魚", "漏洞", "入侵", "癱瘓", "停擺", "資安事件", "遭駭",
+                "勒索軟體", "資料外洩", "網銀", "服務中斷", "資訊系統", "異常存取", "未經授權存取", "惡意程式", "暫停服務",
+                "系統 當機", "系統 故障", "網站 異常", "委外 資安", "電商 個資", "資訊安全", "停電 系統", "斷網"]
+
+
+def ltn_date(t, today):
+    m = re.match(r"(\d{4})/(\d\d)/(\d\d)", t)
+    if m:
+        return "-".join(m.groups())
+    m = re.match(r"(\d+)\s*天前", t)
+    if m:
+        return (today - dt.timedelta(days=int(m.group(1)))).isoformat()
+    if re.match(r"\d+\s*(分鐘|小時|秒)前", t) or t in ("剛剛", "今天"):
+        return today.isoformat()
+    return ""
+
+
+def ltn(args):
+    """只用資安關鍵字搜尋，不進文章內頁。"""
+    today = dt.date.today()
+    start = today - dt.timedelta(days=args.ltn_days)
+    found, n, fails = {}, 0, 0
+    for kw in LTN_KEYWORDS:
+        for page in range(1, 11):
+            q = urllib.parse.urlencode({"keyword": kw, "start_time": f"{start:%Y%m%d}", "end_time": f"{today:%Y%m%d}",
+                                        "sort": "date", "type": "all", "page": page})
+            try:
+                h = get("https://search.ltn.com.tw/list?" + q)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:  # 超過最後一頁
+                    break
+                raise
+            except OSError:
+                fails += 1
+                if fails > 3:
+                    raise
+                break
+            rows = 0
+            for li in re.findall(r"<li[^>]*>(.*?)</li>", h, re.S):
+                m = re.search(r'<a href="([^"]+)" class="tit"[^>]*title="([^"]*)"', li)
+                if not m:
+                    continue
+                rows += 1
+                tm = re.search(r'<span class="time">([^<]*)<', li)
+                d = ltn_date(tm.group(1).strip(), today) if tm else ""
+                u, t = m.group(1).split("?")[0], clean(m.group(2))
+                if d and start.isoformat() <= d <= today.isoformat() and rules.IT.search(t):
+                    found[u] = rec("自由時報", d, t, u)
+            n += rows
+            if not rows:
+                break
+    if not n:
+        raise ValueError("搜尋結果解析不到任何項目")
+    return list(found.values()), n
+
+
+def acs(_):
+    body = {"Lang": "zh-tw", "MainSN": 670, "StartDate": "", "EndDate": "", "SearchString": "", "Condition4": "",
+            "Condition5": "", "Condition6": "", "CustomizeTagSN": "", "SysZipCode": "", "Condition7": "",
+            "Regulations": "0", "P": 1, "DisplayCount": 30, "Dep": [], "hashtag": ""}
+    h = get("https://www-api.moda.gov.tw/WebsiteList/NewsList", json.dumps(body).encode(),
+            {"Content-Type": "application/json", "Origin": "https://moda.gov.tw", "Referer": "https://moda.gov.tw/"})
+    items = re.findall(r'<a href="(/ACS/press/report/\d+)"[^>]*title="([^"]*)".*?listDate[^>]*>(\d{4}-\d\d-\d\d)<', h, re.S)
+    if not items:
+        raise ValueError("資安署列表解析不到任何項目")
+    return [rec("資通安全署", d, clean(t).removeprefix("移至"), "https://moda.gov.tw" + u) for u, t, d in items], len(items)
+
+
+def acs_stats(_):
+    """政府資料開放平台 163766：資安事件通報件數（每月）。"""
+    rows = list(csv.DictReader(io.StringIO(get("https://www-api.moda.gov.tw/OpenData/Files/6275"))))
+    out = []
+    for r in rows:
+        month = f"{int(r['年份'])}-{int(r['月份']):02d}"
+        out.append({"id": month, "date": month + "-01", "source": "資通安全署", "title": "資安事件通報件數",
+                    "url": "https://data.gov.tw/dataset/163766", "count": int(r["資安事件通報件數"])})
+    if not out:
+        raise ValueError("統計 CSV 是空的")
+    return out, len(rows)
+
+
+NICS = "https://www.nics.nat.gov.tw/core_business/information_security_information_sharing/cybersecuritynews/"
+
+
+def nics(_):
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', get(NICS), re.S)
+    if not m:
+        raise ValueError("找不到 __NEXT_DATA__")
+    found = {}
+
+    def walk(o):
+        if isinstance(o, dict):
+            link = o.get("link") or ""
+            if "date" in o and "label" in o and "/cybersecuritynews/" in link:
+                uid = link.rstrip("/").split("/")[-1]
+                d = "%04d-%02d-%02d" % tuple(int(x) for x in o["date"].split()[0].split("/"))
+                found[uid] = rec("國家資通安全研究院", d, clean(o["label"]), NICS + uid + "/")
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    walk(json.loads(m.group(1))["props"]["pageProps"]["data"])
+    if not found:
+        raise ValueError("資安院週報解析不到任何項目")
+    return list(found.values()), len(found)
+
+
+def tacert(_):
+    base = "https://cert.tanet.edu.tw/prog/Document.php"
+    first = get(base + "?adodb_next_page=1")
+    m = re.search(r"Page\s+\d+/(\d+)", first)
+    last = int(m.group(1)) if m else 1
+    pages = [first] + [get(f"{base}?adodb_next_page={p}") for p in (last - 1, last) if p > 1]
+    found = {}
+    for h in pages:
+        for fid, title in re.findall(r"opendoc\.php\?id=([0-9]+\.pdf)'>(.*?)</a>", h):
+            u = "https://portal.cert.tanet.edu.tw/docs/pdf/" + fid
+            found[u] = rec("臺灣學術網路危機處理中心", f"{fid[:4]}-{fid[4:6]}-{fid[6:8]}", clean(title), u)
+    if not found:
+        raise ValueError("TACERT 列表解析不到任何項目")
+    return list(found.values()), len(found)
+
+
+def fsc(_):
+    """金管會重大裁罰 RSS；只列內文提到資訊或個資的案件。"""
+    items = re.findall(r"<item>(.*?)</item>",
+                       get("https://www.fsc.gov.tw/RSS/Messages?serno=201202290003&language=chinese"), re.S)
+    if not items:
+        raise ValueError("金管會 RSS 沒有任何 <item>")
+    out = []
+    for it in items:
+        title, u = tag(it, "title"), tag(it, "link")
+        raw = re.search(r"<description>(.*?)</description>", it, re.S)
+        if not rules.FSC_BODY.search(title + (clean(raw.group(1)) if raw else "")):
+            continue
+        ds = re.search(r"dataserno=(\d+)", u)
+        d = email.utils.parsedate_to_datetime(tag(it, "pubDate")).date().isoformat()
+        out.append(rec("金管會", d, title, u, id="fsc:" + (ds.group(1) if ds else u)))
+    return out, len(items)
+
+
+def roc(s):
+    s = s.strip()
+    return f"{int(s[:-4]) + 1911}-{s[-4:-2]}-{s[-2:]}"
+
+
+MOPS_PAGE = "https://mops.twse.com.tw/"  # OpenAPI 沒有序號，組不出單則連結；頁面上另顯示代號與日期
+
+
+def mops_rows(rows, market):
+    """把 OpenAPI 的一列轉成公開欄位；說明全文只用來比對。"""
+    out = []
+    for raw in rows:
+        r = {k.strip(): str(v) for k, v in raw.items()}
+        code = r.get("公司代號") or r.get("SecuritiesCompanyCode")
+        name = r.get("公司名稱") or r.get("CompanyName")
+        subject, body = " ".join(r["主旨"].split()), r.get("說明", "")
+        keep, terms, tier = rules.mops_match(subject, body)
+        if not keep:
+            continue
+        d, tm = roc(r["發言日期"]), r["發言時間"].strip().lstrip("0") or "0"
+        out.append(rec("上市" if market == "sii" else "上櫃", d, subject, MOPS_PAGE,
+                       id=f"{code}-{d}-{tm}", org=name.strip(), code=code.strip(), terms=terms, tier=tier))
+    return out
+
+
+def mops_api(url, market):
+    rows = json.loads(get(url))
+    if not isinstance(rows, list):
+        raise ValueError("OpenAPI 回傳的不是清單")
+    return mops_rows(rows, market), len(rows)  # 假日可能是 0 列，不當失敗
+
+
+def kev(_):
+    d = json.loads(get("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"))
+    out = [rec("CISA KEV", v["dateAdded"], v["vulnerabilityName"].strip(),
+               "https://nvd.nist.gov/vuln/detail/" + v["cveID"], id=v["cveID"], vendor=v["vendorProject"].strip(),
+               product=v["product"].strip(), ransomware=v.get("knownRansomwareCampaignUse") == "Known")
+           for v in d["vulnerabilities"]]
+    if not out:
+        raise ValueError("KEV 清單是空的")
+    return out, len(out)
+
+
+# 名稱 -> (類別, 函式)
+SOURCES = {
+    "mops_sii": ("mops", lambda a: mops_api("https://openapi.twse.com.tw/v1/opendata/t187ap04_L", "sii")),
+    "mops_otc": ("mops", lambda a: mops_api("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O", "otc")),
+    "acs": ("official", acs),
+    "acs_stats": ("stats", acs_stats),
+    "nics": ("official", nics),
+    "tacert": ("official", tacert),
+    "fsc": ("official", fsc),
+    "kev": ("kev", kev),
+    "cna": ("news", lambda a: sitemap("中央社", "https://www.cna.com.tw/googlenewssitemap_fromremote_cfp.xml")),
+    "udn": ("news", lambda a: sitemap("聯合新聞網", "https://udn.com/sitemap/gnews_contents/2/1")),
+    "tvbs": ("news", lambda a: sitemap("TVBS", "https://news.tvbs.com.tw/sitemap/news-sitemap")),
+    "nownews": ("news", lambda a: sitemap("NOWnews", "https://www.nownews.com/newsSitemap-daily.xml")),
+    "ithome": ("news", ithome),
+    "ltn": ("news", ltn),
+}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--only", default="", help="逗號分隔的來源名稱")
+    ap.add_argument("--ltn-days", type=int, default=2)
+    a = ap.parse_args()
+    names = [n for n in a.only.split(",") if n] or list(SOURCES)
+    os.makedirs(a.out, exist_ok=True)
+    status, ok = {}, 0
+    for name in names:
+        kind, fn = SOURCES[name]
+        t0 = time.time()
+        now = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+        try:
+            rows, parsed = fn(a)
+            tmp = os.path.join(a.out, name + ".tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.writelines(json.dumps({"kind": kind, **r}, ensure_ascii=False) + "\n" for r in rows)
+            os.replace(tmp, os.path.join(a.out, name + ".jsonl"))
+            status[name] = {"ok": True, "at": now, "parsed": parsed, "kept": len(rows)}
+            ok += 1
+        except Exception as e:  # noqa: BLE001 — 一個來源壞掉不能拖垮其他來源；錯誤寫進狀態檔
+            code = f"HTTP {e.code}" if isinstance(e, urllib.error.HTTPError) else type(e).__name__
+            status[name] = {"ok": False, "at": now, "error": f"{code}: {e}"[:200]}
+        s = status[name]
+        s["seconds"] = round(time.time() - t0, 1)
+        print(f"[{name}] " + (f"OK 解析 {s['parsed']} 保留 {s['kept']}" if s["ok"] else f"失敗 {s['error']}")
+              + f"（{s['seconds']}s）", flush=True)
+    with open(os.path.join(a.out, "status.json"), "w", encoding="utf-8") as f:
+        json.dump(status, f, ensure_ascii=False, indent=1)
+    print(f"完成 {ok}/{len(names)}")
+    return 0 if ok else 1  # 全部失敗才算整次失敗
+
+
+if __name__ == "__main__":
+    sys.exit(main())
