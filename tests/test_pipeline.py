@@ -148,6 +148,18 @@ class Pipeline(unittest.TestCase):
             run(d, "export.py", "incoming")
             self.assertEqual(json.loads(read(os.path.join(d, "data", "status.json")))["cna"]["low"], expected, parsed)
 
+    def test_first_seen_is_kept(self):
+        d = sandbox()
+        month = os.path.join(d, "data", "news", "2026-12.jsonl")
+        put(d, [{**NEWS, "seen": "2026-12-01 07:00"}])
+        run(d, "export.py", "incoming")
+        put(d, [NEWS])
+        run(d, "export.py", "incoming")
+        self.assertEqual(json.loads(read(month))["seen"], "2026-12-01 07:00")
+        put(d, [{**NEWS, "id": "https://a/2", "url": "https://a/2"}])
+        run(d, "export.py", "incoming")
+        self.assertTrue(all("seen" in json.loads(l) for l in read(month).splitlines()))
+
     def test_build_with_empty_data(self):
         d = sandbox()
         p = run(d, "build.py")

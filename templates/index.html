@@ -5,74 +5,27 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>資訊資安情資彙整</title>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'; } catch (e) {}</script>
 <style>
-:root{--bg:#f5f6f8;--surface:#fff;--ink:#191919;--muted:#63676e;--line:#e3e5e9;--accent:#1d5fb8;--attack:#2a78d6;--fail:#eb6834;--unknown:#9a9ea5;--bad:#b3261e;--badbg:#fdecea}
-@media (prefers-color-scheme:dark){:root{--bg:#111214;--surface:#191a1d;--ink:#ececee;--muted:#9da1a8;--line:#2c2e33;--accent:#7fb0f5;--attack:#3987e5;--fail:#d95926;--unknown:#6d7178;--bad:#ffb4ab;--badbg:#3a1d1b}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}
-.wrap{max-width:980px;margin:0 auto;padding:12px 16px 48px}
-header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
-h1{font-size:20px;margin:0}
-.muted{color:var(--muted);font-size:13px}
-.alert{background:var(--badbg);color:var(--bad);border-radius:8px;padding:6px 12px;margin-top:8px;font-size:13px}
-nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px 0}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-nav button{padding:6px 14px;border-bottom:3px solid transparent;color:var(--muted)}
-nav button[aria-pressed=true]{border-color:var(--accent);color:var(--ink);font-weight:600}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
-.stat b{display:block;font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
-.seg{display:flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px}
-.seg button{padding:3px 10px;border-radius:6px;font-size:14px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
-input[type=search]{flex:1;min-width:160px;font:inherit;font-size:14px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
-h2{font-size:14px;margin:16px 0 6px;color:var(--muted)}
-ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:8px}
-li{padding:9px 12px;border-top:1px solid var(--line)}
-li:first-child{border-top:0}
-a{color:var(--accent);text-decoration:none;overflow-wrap:anywhere}
-a:hover{text-decoration:underline}
-.org{font-weight:600;margin-right:6px}
-.meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:2px;font-size:12px;color:var(--muted)}
-.tag{border:1px solid var(--line);border-radius:4px;padding:0 6px}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
-details summary{cursor:pointer;color:var(--accent)}
-details[open]{flex-basis:100%}
-details div{padding:3px 0 0 4px}
-.more{display:block;width:100%;padding:8px;color:var(--accent);border-top:1px solid var(--line)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
-.card h3{font-size:15px;margin:0 0 6px}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-bottom:6px}
-svg{display:block;width:100%;height:auto;overflow:visible}
-svg text{fill:var(--muted);font-size:11px}
-.col{cursor:pointer}
-.col:hover .hit,.col.sel .hit{fill:var(--line);opacity:.55}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.hrow{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;font-size:13px;padding:2px 0;width:100%;text-align:left}
-.hrow i{display:block;height:12px;background:var(--attack);border-radius:0 4px 4px 0}
-.hrow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:6px 10px;border-radius:6px;font-size:12px;white-space:pre;display:none;z-index:9}
-table{border-collapse:collapse;font-size:13px;width:100%}
-td,th{border-bottom:1px solid var(--line);padding:3px 8px;text-align:right}
-td:first-child,th:first-child{text-align:left}
-[hidden]{display:none!important}
-@media (max-width:640px){.stats{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.hrow{grid-template-columns:120px 1fr 32px}}
+/*STYLE*/
 </style>
 </head>
 <body>
+<div class="top"><div class="wrap">
+  <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.500 9.5 4.400-1.500 7.500-4.900 7.500-9.5V6z"/><path d="M8 12h2l1.5-3 2 6 1.500-3h1"/></svg>資訊資安情資彙整</h1>
+  <div class="state"><span id="health-dot"></span><span class="mono" id="built"></span><button id="theme" type="button"></button></div>
+  <nav><span id="views" style="display:contents"></span><a href="history.html">歷史查詢</a></nav>
+</div></div>
 <div class="wrap">
-<header><h1>資訊資安情資彙整</h1><span class="muted" id="built"></span></header>
-<p class="muted">整理公開資訊並附原始連結，不研判是否為資安事件；內容以原公告、原報導為準。</p>
-<div id="status"></div>
-<p class="muted"><a href="history.html">歷史查詢</a></p>
-<nav id="views"></nav>
-<div class="bar" id="bar"><div class="seg" id="topic"></div><div class="seg" id="source"></div><div class="seg" id="tier"></div><div class="seg" id="scope"></div><input type="search" id="q" placeholder="搜尋公司、代號、廠商、CVE、標題" aria-label="搜尋"></div>
-<main id="list"></main>
-<p class="muted" id="note"></p>
-<details class="muted" id="health"><summary>資料來源狀態</summary><div id="healthbody"></div></details>
-<p class="muted" id="fix"></p>
+  <div id="status" role="status"></div>
+  <div class="bar" id="bar"><div class="seg" id="topic"></div><div class="seg" id="source"></div><div class="seg" id="tier"></div><div class="seg" id="scope"></div><input type="search" id="q" placeholder="搜尋公司、代號、廠商、CVE、標題" aria-label="搜尋"></div>
+  <main id="list"></main>
+  <footer class="muted">
+    <p id="note"></p>
+    <p>整理公開資訊並附原始連結，不研判是否為資安事件；內容以原公告、原報導為準。</p>
+    <details id="health"><summary>資料來源狀態</summary><div class="nums" id="healthbody"></div></details>
+    <p id="fix"></p>
+  </footer>
 </div>
 <div id="tip"></div>
 <script>
@@ -81,130 +34,190 @@ const $ = id => document.getElementById(id);
 const el = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? n[k] = v : n.setAttribute(k, v);
-  n.append(...kids.filter(k => k !== null && k !== ''));
+  n.append(...kids.filter(k => k !== null && k !== '' && k !== false && k !== undefined));
   return n;
 };
 const link = (u, t) => /^https?:\/\//.test(u) ? el('a', {href: u, target: '_blank', rel: 'noopener noreferrer'}, t) : el('span', {}, t);
-const VIEWS = [['kev', '漏洞警示'], ['mops', '公司重訊'], ['official', '官方資訊'], ['news', '新聞'], ['trend', '趨勢']];
+const hoursAgo = t => (Date.now() - new Date(t.replace(' ', 'T') + '+08:00')) / 36e5;
+const isNew = x => !!x.n && hoursAgo(x.n) <= 24;
+const short = s => s.replace('臺灣學術網路危機處理中心', 'TACERT').replace('國家資通安全研究院', '資安院').replace('資通安全署', '資安署');
+
+const KINDS = [
+  {key: 'kev', name: '漏洞警示', unit: 'CISA KEV', rows: () => D.kev},
+  {key: 'mops', name: '公司重訊', unit: '主旨明寫資安', rows: () => D.mops.filter(x => x.a)},
+  {key: 'official', name: '官方資訊', unit: '資安署、資安院等', rows: () => D.official},
+  {key: 'news', name: '新聞', unit: '標題含資安關鍵字', rows: () => D.news.filter(x => x.sec)},
+];
+const VIEWS = [['home', '總覽'], ...KINDS.map(k => [k.key, k.name]), ['trend', '趨勢']];
 const NOTES = {
+  home: '「新增」是本站近 24 小時內第一次收到的項目，不一定是當天發布；每天臺北時間 07、13、21 時收集。',
   kev: 'CISA 已知遭利用漏洞清單（KEV）近 90 天新增項目，由 CISA 認定。「常用廠商」是本頁清單的比對結果，不代表你的環境受影響。',
-  mops: '公司自己發布的重大訊息，本頁用公開的關鍵字規則挑選。「主旨明寫資安」只列主旨直接寫資安用詞者。2026-12-01 起取自證交所、櫃買開放資料（僅上市、上櫃），連結為觀測站首頁，請用代號與日期查詢。',
+  mops: '公司自己發布的重大訊息，本頁用公開的關鍵字規則挑選。2026-12-01 起取自證交所、櫃買開放資料（僅上市、上櫃），連結為觀測站首頁，請用代號與日期查詢。',
   official: '近 90 天。資安署、資安院、TACERT 的月報、週報與分析報告；金管會只收重大裁罰 RSS 中內文提到資訊或個資的案件。',
   news: '近 14 天的媒體報導標題與連結。「資安關鍵字」只看標題用語，不代表事件認定；自由時報只收資安關鍵字搜尋結果。',
-  trend: '重訊圖是符合本頁關鍵字的公告則數，不是事件件數；揭露規定歷年有調整，且 2026-12-01 起不含興櫃與公開發行公司。通報件數取自資安署開放資料。',
+  trend: '則數反映收錄與揭露的多寡，不是事件件數。',
 };
-const state = {view: 'kev', topic: '資安關鍵字', source: '全部', tier: 'A', scope: '全部', q: '', limit: 60, period: null};
+const state = {view: 'home', topic: '資安關鍵字', source: '全部', tier: 'A', scope: '全部', q: '', limit: 60, period: null};
 
+function go(view) { state.view = view; state.limit = 60; state.source = '全部'; state.period = null; state.q = ''; $('q').value = ''; scrollTo(0, 0); draw(); }
 function seg(box, options, key) {
   box.replaceChildren(...options.map(([value, label]) =>
-    el('button', {'aria-pressed': state[key] === value, onclick: () => { state[key] = value; state.limit = 60; if (key === 'view') { state.source = '全部'; state.period = null; scrollTo(0, 0); } draw(); }}, label)));
+    el('button', {type: 'button', 'aria-pressed': state[key] === value, onclick: () => { state[key] = value; state.limit = 60; if (key === 'tier') state.period = null; draw(); }}, label)));
 }
 
-const tags = xs => xs.filter(Boolean).map(t => el('span', {class: 'tag'}, t));
 function row(x) {
-  const head = x.o ? el('span', {class: 'org'}, `${x.o}（${x.c}）`) : x.p ? el('span', {class: 'org'}, `${x.s} ${x.p}`) : null;
-  let meta = [];
-  if (x.o) meta = [...tags(x.w), x.link ? null : el('span', {}, `請以代號 ${x.c}、日期 ${x.d} 至觀測站查詢`)];
-  else if (x.p) meta = [el('span', {}, x.c), ...tags([x.w && '常用廠商', x.r && '勒索軟體利用'])];
-  else meta = [el('span', {}, x.s), ...tags(x.v || [])];
+  const tag = (text, cls = '') => el('span', {class: 'tag ' + cls}, text);
+  let who = null, meta = [];
+  if (x.o) { who = `${x.o}（${x.c}）`; meta = [...x.w.map(w => tag(w)), !x.link && el('span', {}, `請以代號 ${x.c}、日期 ${x.d} 至觀測站查詢`)]; }
+  else if (x.p) { who = x.t.startsWith(x.s) ? null : `${x.s} ${x.p}`;  // KEV 標題多半已含廠商名
+    meta = [el('span', {class: 'id'}, x.c), x.w && tag('常用廠商'), x.r && tag('勒索軟體利用', 'hot')]; }
+  else meta = [el('span', {}, short(x.s)), ...(x.v || []).map(v => tag(v))];
+  if (isNew(x)) meta.unshift(tag('新增', 'new'));
   meta = meta.filter(Boolean);
-  return el('li', {}, el('div', {}, head, link(x.u, x.t)), meta.length ? el('div', {class: 'meta'}, ...meta) : null);
+  return el('li', {}, el('time', {class: 'date', datetime: x.d, title: x.d}, x.d.slice(5).replace('-', '/')),
+    el('div', {}, el('div', {}, who && el('span', {class: 'who'}, who), link(x.u, x.t)), meta.length > 0 && el('div', {class: 'meta'}, ...meta)));
 }
 
-function listByDate(items) {
-  if (!items.length) return [el('p', {class: 'muted'}, '沒有符合的項目。清空搜尋或改篩選條件試試。')];
-  const shown = items.slice(0, state.limit), days = {};
-  shown.forEach(x => (days[x.d] ||= []).push(x));
-  const nodes = Object.keys(days).sort().reverse().flatMap(d => [
-    el('h2', {}, `${d}（${'日一二三四五六'[new Date(d + 'T00:00:00').getDay()]}）`), el('ul', {}, ...days[d].map(row))]);
-  if (items.length > shown.length) nodes.push(el('button', {class: 'more', onclick: () => { state.limit += 100; draw(); }}, `顯示更多（還有 ${items.length - shown.length} 則）`));
-  return nodes;
+function feed(items) {
+  if (!items.length) return [el('section', {class: 'panel'}, el('p', {class: 'empty'}, '沒有符合的項目。清空搜尋或改篩選條件試試。'))];
+  const shown = items.slice(0, state.limit);
+  return [el('section', {class: 'panel'}, el('ul', {class: 'feed'}, ...shown.map(row)),
+    items.length > shown.length && el('button', {type: 'button', class: 'more', onclick: () => { state.limit += 100; draw(); }}, `顯示更多（還有 ${items.length - shown.length} 則）`))];
+}
+
+// 近 14 天（依項目日期），迄日為產頁日
+function lastDays(rows) {
+  const end = new Date(D.built.slice(0, 10) + 'T00:00:00Z');
+  return Array.from({length: 14}, (_, i) => {
+    const day = new Date(end - (13 - i) * 864e5).toISOString().slice(0, 10);
+    return [day, rows.filter(x => x.d === day).length];
+  });
+}
+
+function home() {
+  const signal = el('div', {class: 'signal'}, ...KINDS.map(k => {
+    const rows = k.rows(), fresh = rows.filter(isNew).length, days = lastDays(rows), max = Math.max(1, ...days.map(d => d[1]));
+    const latest = rows.reduce((m, x) => x.d > m ? x.d : m, '');
+    const spark = el('div', {class: 'spark', role: 'img', 'aria-label': `近 14 天每日則數：${days.map(d => d[1]).join('、')}`},
+      ...days.map(([day, n]) => { const i = el('i', {title: `${day.slice(5)}　${n} 則`}); i.style.height = (n ? Math.max(8, n / max * 100) : 3) + '%'; if (!n) i.style.opacity = .3; return i; }));
+    const button = el('button', {type: 'button', onclick: () => go(k.key)}, el('strong', {}, k.name), el('b', {class: fresh ? '' : 'zero'}, String(fresh)),
+      el('span', {}, k.unit), el('span', {}, latest ? `最新 ${latest.slice(5).replace('-', '/')}：${rows.filter(x => x.d === latest).length} 則` : '目前沒有資料'), spark, el('span', {}, `近 14 天 ${days.reduce((a, d) => a + d[1], 0)} 則`));
+    button.style.setProperty('--c', `var(--${k.key})`);
+    return button;
+  }));
+  const panels = el('div', {class: 'grid'}, ...KINDS.map(k => {
+    // 新增的排前面，其餘依日期
+    const rows = k.rows().slice().sort((a, b) => isNew(b) - isNew(a) || b.d.localeCompare(a.d)).slice(0, 6);
+    const panel = el('section', {class: 'panel'}, el('header', {}, el('h2', {}, k.name), el('button', {type: 'button', onclick: () => go(k.key)}, '看全部')),
+      rows.length ? el('ul', {class: 'feed'}, ...rows.map(row)) : el('p', {class: 'empty'}, '目前沒有資料。'));
+    panel.style.setProperty('--c', `var(--${k.key})`);
+    return panel;
+  }));
+  return [el('div', {class: 'section'}, el('h2', {}, '近 24 小時新增'), el('span', {class: 'muted'}, '下方長條是近 14 天每日則數')), signal, panels];
 }
 
 const NS = 'http://www.w3.org/2000/svg';
 const sv = (tag, a, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); n.append(...kids); return n; };
+const today = () => D.built.slice(0, 10);
 
-function chart(title, periods, label) {
-  const narrow = innerWidth < 640, width = narrow ? 360 : 920, height = 190, left = 30;
-  const counts = periods.map(p => mopsRows().filter(m => m.d.startsWith(p)).length);
-  const max = Math.max(...counts, 1), step = Math.max(1, Math.ceil(max / 4 / 5) * 5), top = step * Math.ceil(max / step);
-  const slot = (width - left) / periods.length, bw = Math.min(34, slot * .68), y = v => height - v / top * (height - 8);
-  const svg = sv('svg', {viewBox: `0 0 ${width} ${height + 20}`, role: 'img', 'aria-label': title});
+/* pairs: [[期間, 數值]]。partial：尚未結束的期間畫成斜線；mark：在該期間前畫一條口徑變更線 */
+function chart({title, sub, pairs, color, unit, pick, mark}) {
+  const narrow = innerWidth < 640, width = narrow ? 360 : 1100, height = 180, left = 34;
+  const max = Math.max(...pairs.map(p => p[1]), 1), step = Math.max(1, Math.ceil(max / 4 / 5) * 5), top = step * Math.ceil(max / step);
+  const slot = (width - left) / pairs.length, bw = Math.min(30, slot * .66), y = v => height - v / top * (height - 14);
+  const svg = sv('svg', {class: 'chart', viewBox: `0 0 ${width} ${height + 20}`, role: 'group', 'aria-label': title});
+  const hatch = 'h-' + color;
+  svg.append(sv('defs', {}, sv('pattern', {id: hatch, width: 5, height: 5, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)'},
+    sv('rect', {width: 2.5, height: 5, fill: `var(--${color})`}))));
   for (let v = 0; v <= top; v += step) svg.append(sv('line', {x1: left, x2: width, y1: y(v), y2: y(v), stroke: 'var(--line)'}), sv('text', {x: left - 6, y: y(v) + 4, 'text-anchor': 'end'}, String(v)));
-  periods.forEach((p, i) => {
-    const x = left + i * slot, g = sv('g', {class: 'col' + (state.period === p ? ' sel' : ''), tabindex: 0, 'data-p': p, 'data-n': counts[i]});
+  pairs.forEach(([p, n], i) => {
+    const x = left + i * slot, partial = today().startsWith(p);
+    const label = `${p}　${n} ${unit}${partial ? '（未滿）' : ''}`;
+    const g = sv('g', {class: 'col' + (pick ? ' pick' : '') + (pick && state.period === p ? ' sel' : ''), tabindex: 0, role: pick ? 'button' : 'img', 'aria-label': label, 'data-p': p, 'data-n': n});
     g.append(sv('rect', {class: 'hit', x, y: 0, width: slot, height, fill: 'transparent'}),
-      sv('rect', {x: x + (slot - bw) / 2, y: y(counts[i]), width: bw, height: height - y(counts[i]), rx: 2, fill: 'var(--attack)'}));
-    g.onmousemove = ev => { const t = $('tip'); t.textContent = `${p}　${counts[i]} 則`; t.style.display = 'block'; t.style.left = Math.min(ev.clientX + 12, innerWidth - 130) + 'px'; t.style.top = ev.clientY + 12 + 'px'; };
-    g.onmouseleave = () => $('tip').style.display = 'none';
-    g.onclick = g.onkeydown = ev => { if (ev.type === 'keydown' && ev.key !== 'Enter') return; state.period = p; state.limit = 60; $('tip').style.display = 'none'; draw(); $('picked').scrollIntoView({block: 'start'}); };
+      sv('rect', {x: x + (slot - bw) / 2, y: y(n), width: bw, height: height - y(n), rx: 2, fill: partial ? `url(#${hatch})` : `var(--${color})`}));
+    const show = (cx, cy) => { const t = $('tip'); t.textContent = label; t.style.display = 'block'; t.style.left = Math.max(4, Math.min(cx + 12, innerWidth - 180)) + 'px'; t.style.top = cy + 12 + 'px'; };
+    g.onmousemove = ev => show(ev.clientX, ev.clientY);
+    g.onfocus = () => { const r = g.getBoundingClientRect(); show(r.left, r.top); };
+    g.onmouseleave = g.onblur = () => $('tip').style.display = 'none';
+    if (pick) g.onclick = g.onkeydown = ev => { if (ev.type === 'keydown' && !['Enter', ' '].includes(ev.key)) return; ev.preventDefault(); state.period = p; state.limit = 60; $('tip').style.display = 'none'; draw(); $('picked').scrollIntoView({block: 'start'}); };
     svg.append(g);
-    if (i % Math.ceil(periods.length / (width / 62)) === 0) svg.append(sv('text', {x: x + slot / 2, y: height + 15, 'text-anchor': 'middle'}, label(p)));
+    if (mark && p.startsWith(mark.at)) svg.append(sv('line', {x1: x, x2: x, y1: 0, y2: height, stroke: 'var(--warn)', 'stroke-dasharray': '3 3'}),
+      sv('text', {x: x - 4, y: 10, 'text-anchor': 'end'}, mark.text));
+    if ((pairs.length - 1 - i) % Math.ceil(pairs.length / (width / 62)) === 0) svg.append(sv('text', {x: x + slot / 2, y: height + 15, 'text-anchor': 'middle'}, p.length > 4 ? p.slice(2).replace('-', '/') : p));
   });
-  return el('div', {class: 'card'}, el('h3', {}, title), svg);
+  const nums = el('details', {}, el('summary', {}, '看數字'), el('div', {class: 'nums mono'}, ...pairs.map(([p, n]) => el('span', {}, `${p}：${n}`))));
+  return el('section', {class: 'card'}, el('h2', {}, title), el('p', {class: 'muted'}, sub), svg, nums);
 }
 
+function monthsUpTo(end, count) {
+  let [y, m] = end.slice(0, 7).split('-').map(Number);
+  const out = [];
+  for (let i = 0; i < count; i++) { out.unshift(`${y}-${String(m).padStart(2, '0')}`); if (--m === 0) { m = 12; y--; } }
+  return out;
+}
 const mopsRows = () => state.tier === 'A' ? D.mops.filter(x => x.a) : D.mops;
 
-function statsCard() {
-  if (!D.stats.length) return null;
-  const max = Math.max(...D.stats.map(s => s[1]), 1);
-  return el('div', {class: 'card'}, el('h3', {}, '資安署：政府機關資安事件通報件數（近 24 個月）'),
-    ...D.stats.map(([m, n]) => { const bar = el('i'); bar.style.width = n / max * 100 + '%';
-      return el('div', {class: 'hrow'}, el('span', {}, m), el('span', {}, bar), el('span', {}, String(n))); }));
-}
-
 function trend() {
-  const rows = mopsRows();
-  if (!rows.length) return [el('p', {class: 'muted'}, '目前沒有重訊資料。'), statsCard()].filter(Boolean);
-  const end = rows[0].d, years = [];
-  for (let y = +rows[rows.length - 1].d.slice(0, 4); y <= +end.slice(0, 4); y++) years.push(String(y));
-  const months = [];
-  let [y, m] = end.slice(0, 7).split('-').map(Number);
-  for (let i = 0; i < 24; i++) { months.unshift(`${y}-${String(m).padStart(2, '0')}`); if (--m === 0) { m = 12; y--; } }
-  const picked = state.period ? rows.filter(x => x.d.startsWith(state.period)) : [];
-  return [chart(`每年重訊則數（${years[0]}～${end}，最後一年未滿）`, years, p => p),
-    chart('近 24 個月每月重訊則數', months, p => p.slice(2).replace('-', '/')),
-    el('div', {id: 'picked'}, ...(state.period ? [el('h2', {}, `${state.period} · ${picked.length} 則`), ...listByDate(picked)] : [el('p', {class: 'muted'}, '點長條列出該期的重訊。')])), statsCard()].filter(Boolean);
+  const rows = mopsRows(), cards = [];
+  const cut = '虛線起不含興櫃與公發';
+  if (rows.length) {
+    const end = rows[0].d, years = [];
+    for (let y = +rows[rows.length - 1].d.slice(0, 4); y <= +end.slice(0, 4); y++) years.push(String(y));
+    const count = p => rows.filter(x => x.d.startsWith(p)).length;
+    const sub = `單位：公告則數。資料截至 ${end}。斜線長條是尚未結束的期間。2026-12-01 起只含上市、上櫃（不含興櫃、公開發行公司）。點長條列出公告。`;
+    cards.push(chart({title: '公司重訊：每月', sub, color: 'mops', unit: '則', pick: true, mark: {at: '2026-12', text: cut}, pairs: monthsUpTo(today(), 24).map(p => [p, count(p)])}));
+    cards.push(chart({title: '公司重訊：每年', sub: `單位：公告則數。${years[0]} 年起；揭露規定歷年有調整，則數增加不代表事件變多。`, color: 'mops', unit: '則', pick: true, pairs: years.map(p => [p, count(p)])}));
+    const picked = state.period ? rows.filter(x => x.d.startsWith(state.period)) : [];
+    cards.push(el('div', {id: 'picked'}, ...(state.period ? [el('div', {class: 'section'}, el('h2', {}, `${state.period} 的公告 ${picked.length} 則`)), ...feed(picked)] : [])));
+  }
+  if (D.kevm.length) cards.push(chart({title: 'CISA KEV：每月新增漏洞', sub: `單位：CVE 筆數（CISA 收錄日）。資料截至 ${D.kev.length ? D.kev[0].d : D.kevm[D.kevm.length - 1][0]}。`, color: 'kev', unit: '筆', pairs: D.kevm}));
+  if (D.stats.length) cards.push(chart({title: '資安署：政府機關資安事件通報', sub: `單位：通報件數。官方統計目前只到 ${D.stats[D.stats.length - 1][0]}，之後的月份尚未公布。`, color: 'official', unit: '件', pairs: D.stats}));
+  return cards.length ? cards : [el('p', {class: 'muted'}, '目前沒有資料。')];
 }
 
 function draw() {
-  seg($('views'), VIEWS, 'view');
-  const v = state.view, isNews = v === 'news';
-  $('bar').hidden = false;
-  $('q').hidden = v === 'trend';
+  $('views').replaceChildren(...VIEWS.map(([key, name]) => el('button', {type: 'button', 'aria-pressed': state.view === key, onclick: () => go(key)}, name)));
+  const v = state.view, isNews = v === 'news', listing = !['home', 'trend'].includes(v);
+  $('bar').hidden = v === 'home';
+  $('q').hidden = !listing;
   $('tier').hidden = !(v === 'mops' || v === 'trend');
   $('scope').hidden = v !== 'kev';
-  if (!$('tier').hidden) seg($('tier'), [['A', '主旨明寫資安'], ['全部', '全部命中']], 'tier');
   $('topic').hidden = !isNews;
   $('source').hidden = !(isNews || v === 'official');
+  if (!$('tier').hidden) seg($('tier'), [['A', '主旨明寫資安'], ['全部', '全部命中']], 'tier');
   $('note').textContent = NOTES[v];
-  if (v === 'trend') { $('list').replaceChildren(...trend()); return; }
+  if (v === 'home') { $('list').replaceChildren(...home()); return; }
+  if (v === 'trend') { $('list').replaceChildren(el('div', {}, ...trend())); return; }
   let items = v === 'mops' ? mopsRows() : D[v];
   if (v === 'kev') { seg($('scope'), [['全部', '全部'], ['常用', '只看常用廠商']], 'scope'); if (state.scope === '常用') items = items.filter(x => x.w); }
   if (isNews) { seg($('topic'), [['資安關鍵字', '資安關鍵字'], ['全部', '全部資訊']], 'topic'); if (state.topic !== '全部') items = items.filter(x => x.sec); }
   if (isNews || v === 'official') {
-    seg($('source'), ['全部', ...new Set(D[v].map(x => x.s))].map(s => [s, s.replace('臺灣學術網路危機處理中心', 'TACERT').replace('國家資通安全研究院', '資安院').replace('資通安全署', '資安署')]), 'source');
+    seg($('source'), ['全部', ...new Set(D[v].map(x => x.s))].map(s => [s, short(s)]), 'source');
     if (state.source !== '全部') items = items.filter(x => x.s === state.source);
   }
   const q = state.q.trim().toLowerCase();
   if (q) items = items.filter(x => [x.o, x.c, x.s, x.p, x.t].filter(Boolean).join(' ').toLowerCase().includes(q));
-  $('list').replaceChildren(...listByDate(items));
+  $('list').replaceChildren(...feed(items));
 }
 
-$('built').textContent = `更新時間 ${D.built}`;
 // 逾期在開頁當下計算：排程停掉時頁面不會重產，產頁時算的結果會一直顯示正常
 const STALE_PAGE_HOURS = 18, STALE_SOURCE_HOURS = 48;
-const hoursAgo = t => (Date.now() - new Date(t.replace(' ', 'T') + '+08:00')) / 36e5;
 const warn = text => $('status').append(el('div', {class: 'alert'}, '⚠ ' + text));
 if (hoursAgo(D.built) > STALE_PAGE_HOURS) warn(`本頁已 ${Math.floor(hoursAgo(D.built))} 小時沒有更新，排程可能停了，內容可能過舊。`);
 const bad = D.status.filter(h => !h.ok || !h.last || hoursAgo(h.last) > STALE_SOURCE_HOURS);
 if (bad.length) warn('部分來源沒有更新（沿用舊資料）：' + bad.map(h => `${h.s}（最後成功 ${h.last || '無'}）`).join('、'));
 const low = D.status.filter(h => h.low && !bad.includes(h));
 if (low.length) warn('部分來源本次筆數異常少，可能漏收（假日也可能如此）：' + low.map(h => h.s).join('、'));
-$('healthbody').append(...D.status.map(h => el('div', {}, `${h.ok ? '✓' : '✗'} ${h.s}　最後成功 ${h.last || '無'}` + (h.ok ? `　本次 ${h.kept} 筆` : `　${h.error}`))));
+const troubled = bad.length + low.length;
+if (D.status.length) $('health-dot').append(el('i', {class: troubled || hoursAgo(D.built) > STALE_PAGE_HOURS ? 'bad' : ''}), `來源正常 ${D.status.length - troubled}/${D.status.length}`);
+$('healthbody').append(...D.status.map(h => el('span', {}, `${h.ok ? '✓' : '✗'} ${h.s}　最後成功 ${h.last || '無'}` + (h.ok ? `　本次 ${h.kept} 筆` : `　${h.error}`))));
 $('health').hidden = !D.status.length;
+$('built').textContent = `更新 ${D.built.slice(5).replace('-', '/')}`;
 $('fix').append('內容有誤或需要下架，請', D.repo ? link(`https://github.com/${D.repo}/issues`, '開 GitHub issue') : '聯絡維護者', '，7 天內處理。');
+const themeLabel = () => $('theme').textContent = document.documentElement.dataset.theme === 'light' ? '深色模式' : '淺色模式';
+$('theme').onclick = () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch (e) {} themeLabel(); };
+themeLabel();
 $('q').oninput = e => { state.q = e.target.value; state.limit = 60; draw(); };
 draw();
 </script>

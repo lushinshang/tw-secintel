@@ -66,6 +66,17 @@ def status_rows(data):
     return out
 
 
+def monthly(rows, today, count=24):
+    """近 count 個月的每月筆數；沒有資料就回空清單。"""
+    if not rows:
+        return []
+    months, y, m = [], today.year, today.month
+    for _ in range(count):
+        months.insert(0, f"{y}-{m:02d}")
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+    return [[x, sum(r["date"].startswith(x) for r in rows)] for x in months]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.join(ROOT, "data"))
@@ -82,24 +93,27 @@ def main():
         if r["date"] > today.isoformat():
             continue
         news.append({"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "sec": bool(rules.SEC.search(r["title"])),
-                     "v": [n for n, rx in aliases if rx.search(r["title"])]})
+                     "v": [n for n, rx in aliases if rx.search(r["title"])], "n": r.get("seen", "")})
     data = {
         "built": now.strftime("%Y-%m-%d %H:%M"),
         "repo": a.repo,
         "mops": [{"d": r["date"], "o": r["org"], "c": r["code"], "t": r["title"], "u": r["url"], "w": r.get("terms", []),
-                  "a": r.get("tier") == "A", "link": "mopsov" in r["url"]} for r in load(a.data, "mops")],
-        "official": [{"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"]} for r in load(a.data, "official", ago(90))],
+                  "a": r.get("tier") == "A", "link": "mopsov" in r["url"], "n": r.get("seen", "")} for r in load(a.data, "mops")],
+        "official": [{"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "n": r.get("seen", "")} for r in load(a.data, "official", ago(90))],
         "news": news,
         "kev": [{"d": r["date"], "s": r["vendor"], "p": r["product"], "t": r["title"], "u": r["url"], "c": r["id"],
-                 "r": r.get("ransomware", False), "w": r["vendor"] in vendors} for r in load(a.data, "kev", ago(90))],
+                 "r": r.get("ransomware", False), "w": r["vendor"] in vendors, "n": r.get("seen", "")} for r in load(a.data, "kev", ago(90))],
+        "kevm": monthly(load(a.data, "kev"), today),
         "stats": sorted(([r["id"], r["count"]] for r in load(a.data, "stats")))[-24:],
         "status": status_rows(a.data),
     }
     blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(ROOT, "templates", "style.css"), encoding="utf-8") as f:
+        style = f.read()
     for page in ("index.html", "history.html"):
         with open(os.path.join(ROOT, "templates", page), encoding="utf-8") as f:
-            text = f.read().replace("/*DATA*/null", blob if page == "index.html" else json.dumps({"repo": a.repo}))
+            text = f.read().replace("/*STYLE*/", style).replace("/*DATA*/null", blob if page == "index.html" else json.dumps({"repo": a.repo}))
         with open(os.path.join(a.out, page), "w", encoding="utf-8") as f:
             f.write(text)
     # 歷史查詢頁依月份讀取

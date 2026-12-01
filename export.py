@@ -7,20 +7,22 @@ KEV 出現清單裡沒有的廠商／產品時，附加到 watchlist.csv 並標�
 用法：python3 export.py incoming
 """
 import csv
+import datetime as dt
 import glob
 import json
 import os
 import re
 import sys
+from zoneinfo import ZoneInfo
 
 import rules
 
 BASE = ("id", "date", "source", "title", "url")
 FIELDS = {
-    "mops": BASE + ("org", "code", "terms", "tier"),
-    "official": BASE,
-    "news": BASE,
-    "kev": BASE + ("vendor", "product", "ransomware"),
+    "mops": BASE + ("org", "code", "terms", "tier", "seen"),
+    "official": BASE + ("seen",),
+    "news": BASE + ("seen",),
+    "kev": BASE + ("vendor", "product", "ransomware", "seen"),
     "stats": BASE + ("count",),
 }
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -56,6 +58,8 @@ def put(rows, kind, row):
             return
         if kind == "news":
             row = {**row, "date": min(old["date"], row["date"])}
+        if "seen" in old:  # 首次收到的時間不因重收而改變
+            row = {**row, "seen": old["seen"]}
     rows[row["id"]] = row
 
 
@@ -87,7 +91,10 @@ def store(kind, fresh):
         for r in before[path]:
             put(rows, kind, r)
     added = sum(i not in rows for i in fresh)
-    for row in fresh.values():
+    now = dt.datetime.now(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d %H:%M")
+    for i, row in fresh.items():
+        if i not in rows and "seen" in FIELDS[kind]:
+            row = {**row, "seen": row.get("seen", now)}
         put(rows, kind, row)
     months = {}
     for r in rows.values():
