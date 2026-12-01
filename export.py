@@ -1,6 +1,7 @@
 """把 collect.py 的輸出併進公開資料：data/<類別>/<YYYY-MM>.jsonl，只留白名單欄位。
 
-只新增與更新、不刪除；某來源本次失敗就沿用舊資料。同一輸入跑兩次，月檔內容相同。
+同一個 id 全站只留一筆（日期變了就搬到新月份）；新聞保留最早看到的日期。
+沒再出現的舊資料不刪除；某來源本次失敗就沿用舊資料。同一輸入跑兩次，月檔內容相同。
 KEV 出現清單裡沒有的廠商／產品時，附加到 watchlist.csv 並標日期。
 
 用法：python3 export.py incoming
@@ -26,6 +27,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, "data")
 DATE = re.compile(r"\d{4}-\d\d-\d\d", re.ASCII)
 WATCHLIST = os.path.join(ROOT, "watchlist.csv")
+LOW_RATIO = 0.3
 
 
 def load(path):
@@ -43,14 +45,22 @@ def dump(path, rows):
 
 
 def put(rows, kind, row):
-    """寫入或更新一筆。已有單則連結的重訊（舊資料），不要被觀測站首頁蓋掉。"""
-    if kind == "mops" and row["id"] in rows and "mopsov" in rows[row["id"]]["url"] and "mopsov" not in row["url"]:
-        return
+    """寫入或更新一筆。
+
+    已有單則連結的重訊（舊資料），不要被觀測站首頁蓋掉。
+    同一網址的新聞不會「變新」：搜尋結果的相對時間會讓舊聞跳到今天，所以保留較早的日期。
+    """
+    old = rows.get(row["id"])
+    if old:
+        if kind == "mops" and "mopsov" in old["url"] and "mopsov" not in row["url"]:
+            return
+        if kind == "news":
+            row = {**row, "date": min(old["date"], row["date"])}
     rows[row["id"]] = row
 
 
 def merge(incoming):
-    groups = {}
+    fresh = {}
     for path in sorted(glob.glob(os.path.join(incoming, "*.jsonl"))):
         for r in load(path):
             kind = r["kind"]
@@ -65,15 +75,29 @@ def merge(incoming):
                 continue
             if kind == "mops" and rules.mops_private(row["title"]):
                 continue
-            put(groups.setdefault((kind, row["date"][:7]), {}), kind, row)
-    added = 0
-    for (kind, month), rows in sorted(groups.items()):
-        path = os.path.join(DATA, kind, month + ".jsonl")
-        old = {r["id"]: r for r in load(path)}
-        for i, row in rows.items():
-            added += i not in old
-            put(old, kind, row)
-        dump(path, sorted(old.values(), key=lambda r: (r["date"], r["id"])))
+            put(fresh.setdefault(kind, {}), kind, row)
+    return sum(store(kind, rows) for kind, rows in sorted(fresh.items()))
+
+
+def store(kind, fresh):
+    """把一類資料併進各月檔，只寫有變動的檔案。回傳新增筆數。"""
+    rows, before = {}, {}
+    for path in sorted(glob.glob(os.path.join(DATA, kind, "*.jsonl"))):
+        before[path] = load(path)
+        for r in before[path]:
+            put(rows, kind, r)
+    added = sum(i not in rows for i in fresh)
+    for row in fresh.values():
+        put(rows, kind, row)
+    months = {}
+    for r in rows.values():
+        months.setdefault(os.path.join(DATA, kind, r["date"][:7] + ".jsonl"), []).append(r)
+    for path in sorted(set(before) | set(months)):
+        after = sorted(months.get(path, []), key=lambda r: (r["date"], r["id"]))
+        if not after:
+            os.remove(path)
+        elif after != before.get(path):
+            dump(path, after)
     return added
 
 
@@ -92,7 +116,11 @@ def update_status(incoming):
         cur = status.get(name, {})
         cur.update({"ok": s["ok"], "at": s["at"]})
         if s["ok"]:
-            cur.update({"last_ok": s["at"], "parsed": s["parsed"], "kept": s["kept"]})
+            usual = cur.get("usual", cur.get("parsed"))
+            # 重訊 OpenAPI 的筆數每天差很多，只看是不是 0；其他來源低於平常三成就標示
+            low = s["parsed"] == 0 or (not name.startswith("mops") and bool(usual) and s["parsed"] < usual * LOW_RATIO)
+            cur.update({"last_ok": s["at"], "parsed": s["parsed"], "kept": s["kept"], "low": low,
+                        "usual": usual if low and usual else s["parsed"]})
             cur.pop("error", None)
         else:
             cur["error"] = s["error"].split(":")[0]  # 公開頁只放錯誤類型

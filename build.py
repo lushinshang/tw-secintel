@@ -19,7 +19,6 @@ TPE = ZoneInfo("Asia/Taipei")
 NAMES = {"mops_sii": "重大訊息（上市）", "mops_otc": "重大訊息（上櫃）", "acs": "資安署月報", "acs_stats": "資安署通報統計",
          "nics": "資安院週報", "tacert": "TACERT", "fsc": "金管會裁罰 RSS", "kev": "CISA KEV", "cna": "中央社",
          "udn": "聯合新聞網", "tvbs": "TVBS", "nownews": "NOWnews", "ithome": "iThome", "ltn": "自由時報"}
-STALE_DAYS = 2
 
 
 def load(data, kind, since=""):
@@ -51,7 +50,7 @@ def read_watchlist():
     return vendors, aliases
 
 
-def status_rows(data, today):
+def status_rows(data):
     path = os.path.join(data, "status.json")
     if not os.path.exists(path):
         return []
@@ -62,10 +61,8 @@ def status_rows(data, today):
         s = status.get(key)
         if not s:
             continue
-        last = s.get("last_ok", "")
-        old = not last or (today - dt.date.fromisoformat(last[:10])).days > STALE_DAYS
-        out.append({"s": name, "ok": s["ok"], "last": last, "kept": s.get("kept"), "error": s.get("error", ""),
-                    "warn": old or not s["ok"]})
+        out.append({"s": name, "ok": s["ok"], "last": s.get("last_ok", ""), "kept": s.get("kept"),
+                    "error": s.get("error", ""), "low": s.get("low", False)})
     return out
 
 
@@ -96,7 +93,7 @@ def main():
         "kev": [{"d": r["date"], "s": r["vendor"], "p": r["product"], "t": r["title"], "u": r["url"], "c": r["id"],
                  "r": r.get("ransomware", False), "w": r["vendor"] in vendors} for r in load(a.data, "kev", ago(90))],
         "stats": sorted(([r["id"], r["count"]] for r in load(a.data, "stats")))[-24:],
-        "status": status_rows(a.data, today),
+        "status": status_rows(a.data),
     }
     blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     os.makedirs(a.out, exist_ok=True)

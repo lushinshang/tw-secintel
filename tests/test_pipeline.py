@@ -1,3 +1,4 @@
+import datetime as dt
 import json
 import os
 import shutil
@@ -102,6 +103,50 @@ class Pipeline(unittest.TestCase):
         page = read(os.path.join(d, "_site", "index.html"))
         data_line = next(l for l in page.splitlines() if l.startswith("const D = "))
         self.assertNotIn("<", data_line)
+
+    def test_relative_time_across_midnight(self):
+        now = dt.datetime(2026, 12, 2, 0, 22, tzinfo=collect.TPE)
+        self.assertEqual(collect.ltn_date("3小時前", now), "2026-12-01")
+        self.assertEqual(collect.ltn_date("10分鐘前", now), "2026-12-02")
+        self.assertEqual(collect.ltn_date("1天前", now), "2026-12-01")
+        self.assertEqual(collect.ltn_date("2026/11/30", now), "2026-11-30")
+
+    def test_same_url_kept_once_across_months(self):
+        d = sandbox()
+        put(d, [{**NEWS, "date": "2026-11-30"}])
+        run(d, "export.py", "incoming")
+        put(d, [{**NEWS, "date": "2026-12-01"}])
+        run(d, "export.py", "incoming")
+        self.assertIn('"2026-11-30"', read(os.path.join(d, "data", "news", "2026-11.jsonl")))
+        self.assertFalse(os.path.exists(os.path.join(d, "data", "news", "2026-12.jsonl")))
+
+    def test_changed_date_moves_non_news_row(self):
+        d = sandbox()
+        kev = {**NEWS, "kind": "kev", "id": "CVE-1", "date": "2026-11-30"}
+        put(d, [kev])
+        run(d, "export.py", "incoming")
+        put(d, [{**kev, "date": "2026-12-01"}])
+        run(d, "export.py", "incoming")
+        self.assertEqual(os.listdir(os.path.join(d, "data", "kev")), ["2026-12.jsonl"])
+
+    def test_renamed_fields_fail_loudly(self):
+        real = collect.get
+        try:
+            collect.get = lambda *a, **k: "<url><loc>https://a/1</loc><news:headline>資安</news:headline></url>"
+            with self.assertRaises(ValueError):
+                collect.sitemap("s", "u")
+        finally:
+            collect.get = real
+        with self.assertRaises(KeyError):
+            collect.mops_rows([{"公司代號": "1", "公司名稱": "甲", "主旨": "資安", "發言日期": "1151130", "發言時間": "1"}], "sii")
+
+    def test_unusually_few_rows_are_flagged(self):
+        d = sandbox()
+        for parsed, expected in ((1000, False), (100, True), (100, True), (900, False)):
+            with open(os.path.join(d, "incoming", "status.json"), "w") as f:
+                json.dump({"cna": {"ok": True, "at": "2026-12-01 07:00", "parsed": parsed, "kept": 1}}, f)
+            run(d, "export.py", "incoming")
+            self.assertEqual(json.loads(read(os.path.join(d, "data", "status.json")))["cna"]["low"], expected, parsed)
 
     def test_build_with_empty_data(self):
         d = sandbox()

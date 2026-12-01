@@ -12,7 +12,7 @@ from export import DATA, DATE, FIELDS
 from rules import LEAK
 
 MAX_LEN = 300
-STATUS_FIELDS = {"ok", "at", "last_ok", "parsed", "kept", "error", "seconds"}
+STATUS_FIELDS = {"ok", "at", "last_ok", "parsed", "kept", "error", "seconds", "low", "usual"}
 
 
 def check(root):

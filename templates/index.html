@@ -193,8 +193,15 @@ function draw() {
 }
 
 $('built').textContent = `更新時間 ${D.built}`;
-const bad = D.status.filter(h => h.warn);
-if (bad.length) $('status').append(el('div', {class: 'alert'}, '⚠ 部分來源本次沒有更新（沿用舊資料）：' + bad.map(h => `${h.s}（最後成功 ${h.last || '無'}）`).join('、')));
+// 逾期在開頁當下計算：排程停掉時頁面不會重產，產頁時算的結果會一直顯示正常
+const STALE_PAGE_HOURS = 18, STALE_SOURCE_HOURS = 48;
+const hoursAgo = t => (Date.now() - new Date(t.replace(' ', 'T') + '+08:00')) / 36e5;
+const warn = text => $('status').append(el('div', {class: 'alert'}, '⚠ ' + text));
+if (hoursAgo(D.built) > STALE_PAGE_HOURS) warn(`本頁已 ${Math.floor(hoursAgo(D.built))} 小時沒有更新，排程可能停了，內容可能過舊。`);
+const bad = D.status.filter(h => !h.ok || !h.last || hoursAgo(h.last) > STALE_SOURCE_HOURS);
+if (bad.length) warn('部分來源沒有更新（沿用舊資料）：' + bad.map(h => `${h.s}（最後成功 ${h.last || '無'}）`).join('、'));
+const low = D.status.filter(h => h.low && !bad.includes(h));
+if (low.length) warn('部分來源本次筆數異常少，可能漏收（假日也可能如此）：' + low.map(h => h.s).join('、'));
 $('healthbody').append(...D.status.map(h => el('div', {}, `${h.ok ? '✓' : '✗'} ${h.s}　最後成功 ${h.last || '無'}` + (h.ok ? `　本次 ${h.kept} 筆` : `　${h.error}`))));
 $('health').hidden = !D.status.length;
 $('fix').append('內容有誤或需要下架，請', D.repo ? link(`https://github.com/${D.repo}/issues`, '開 GitHub issue') : '聯絡維護者', '，7 天內處理。');

@@ -19,12 +19,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from zoneinfo import ZoneInfo
 
 import rules
 
 UA = "intel-link-collector/1.0"  # 誠實標示為自動程式；不放個人或專案資訊
 DELAY = 1.5
 TIMEOUT = 40
+TPE = ZoneInfo("Asia/Taipei")
 _last = [0.0]
 
 
@@ -66,12 +68,16 @@ def sitemap(source, url):
     blocks = re.findall(r"<url>(.*?)</url>", get(url), re.S)
     if not blocks:
         raise ValueError("sitemap 沒有任何 <url>")
-    out = []
+    out, valid = [], 0
     for b in blocks:
         u, t, d = tag(b, "loc"), tag(b, "news:title"), tag(b, "news:publication_date")[:10]
-        if u and t and d and rules.IT.search(t):
-            out.append(rec(source, d, t, u))
-    return out, len(blocks)
+        if u and t and d:
+            valid += 1
+            if rules.IT.search(t):
+                out.append(rec(source, d, t, u))
+    if valid < len(blocks) / 2:  # 欄位改名時會整批讀不到，要算失敗而不是「0 筆」
+        raise ValueError(f"sitemap 格式可能改了：{len(blocks)} 項只讀得到 {valid} 項")
+    return out, valid
 
 
 def ithome(_):
@@ -86,6 +92,8 @@ def ithome(_):
             out.append(rec("iThome", d, tag(it, "title"), u))
     if not n:
         raise ValueError("RSS 沒有任何 <item>")
+    if sum(bool(r["id"] and r["title"]) for r in out) < len(out) / 2:
+        raise ValueError("RSS 格式可能改了：多數項目缺標題或連結")
     return list({r["id"]: r for r in out}.values()), n
 
 
@@ -95,23 +103,28 @@ LTN_KEYWORDS = ["資安", "駭客", "駭", "個資外洩", "個資", "勒索", "
                 "系統 當機", "系統 故障", "網站 異常", "委外 資安", "電商 個資", "資訊安全", "停電 系統", "斷網"]
 
 
-def ltn_date(t, today):
+def ltn_date(t, now):
+    """搜尋結果的時間可能是日期或「幾小時前」；相對時間要從抓取當下往回推。"""
     m = re.match(r"(\d{4})/(\d\d)/(\d\d)", t)
     if m:
         return "-".join(m.groups())
     m = re.match(r"(\d+)\s*天前", t)
     if m:
-        return (today - dt.timedelta(days=int(m.group(1)))).isoformat()
-    if re.match(r"\d+\s*(分鐘|小時|秒)前", t) or t in ("剛剛", "今天"):
-        return today.isoformat()
+        return (now - dt.timedelta(days=int(m.group(1)))).date().isoformat()
+    m = re.match(r"(\d+)\s*(分鐘|小時|秒)前", t)
+    if m:
+        unit = {"分鐘": "minutes", "小時": "hours", "秒": "seconds"}[m.group(2)]
+        return (now - dt.timedelta(**{unit: int(m.group(1))})).date().isoformat()
+    if t in ("剛剛", "今天"):
+        return now.date().isoformat()
     return ""
 
 
 def ltn(args):
     """只用資安關鍵字搜尋，不進文章內頁。"""
-    today = dt.date.today()
+    today = dt.datetime.now(TPE).date()
     start = today - dt.timedelta(days=args.ltn_days)
-    found, n, fails = {}, 0, 0
+    found, n, dated, fails = {}, 0, 0, 0
     for kw in LTN_KEYWORDS:
         for page in range(1, 11):
             q = urllib.parse.urlencode({"keyword": kw, "start_time": f"{start:%Y%m%d}", "end_time": f"{today:%Y%m%d}",
@@ -134,15 +147,16 @@ def ltn(args):
                     continue
                 rows += 1
                 tm = re.search(r'<span class="time">([^<]*)<', li)
-                d = ltn_date(tm.group(1).strip(), today) if tm else ""
+                d = ltn_date(tm.group(1).strip(), dt.datetime.now(TPE)) if tm else ""
+                dated += bool(d)
                 u, t = m.group(1).split("?")[0], clean(m.group(2))
                 if d and start.isoformat() <= d <= today.isoformat() and rules.IT.search(t):
                     found[u] = rec("自由時報", d, t, u)
             n += rows
             if not rows:
                 break
-    if not n:
-        raise ValueError("搜尋結果解析不到任何項目")
+    if not n or dated < n / 2:
+        raise ValueError(f"搜尋結果格式可能改了：{n} 項只讀得到 {dated} 個日期")
     return list(found.values()), n
 
 
@@ -248,7 +262,7 @@ def mops_rows(rows, market):
         r = {k.strip(): str(v) for k, v in raw.items()}
         code = r.get("公司代號") or r.get("SecuritiesCompanyCode")
         name = r.get("公司名稱") or r.get("CompanyName")
-        subject, body = " ".join(r["主旨"].split()), r.get("說明", "")
+        subject, body = " ".join(r["主旨"].split()), r["說明"]  # 欄位改名就要失敗，不能默默比對空字串
         keep, terms, tier = rules.mops_match(subject, body)
         if not keep:
             continue
