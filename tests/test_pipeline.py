@@ -1,0 +1,129 @@
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+import check  # noqa: E402
+import collect  # noqa: E402
+import rules  # noqa: E402
+
+
+def sandbox():
+    """複製程式到暫存目錄，不碰真正的 data/ 與 watchlist.csv。"""
+    d = tempfile.mkdtemp()
+    for name in ("export.py", "check.py", "build.py", "rules.py"):
+        shutil.copy(os.path.join(ROOT, name), d)
+    shutil.copytree(os.path.join(ROOT, "templates"), os.path.join(d, "templates"))
+    os.mkdir(os.path.join(d, "incoming"))
+    return d
+
+
+def put(d, rows):
+    with open(os.path.join(d, "incoming", "x.jsonl"), "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+
+
+def run(d, *args):
+    return subprocess.run([sys.executable, *args], cwd=d, capture_output=True, text=True)
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+NEWS = {"kind": "news", "id": "https://a/1", "date": "2026-12-01", "source": "s", "title": "資安", "url": "https://a/1"}
+
+
+class Pipeline(unittest.TestCase):
+    def test_openapi_rows(self):
+        base = {"發言日期": "1151130", "發言時間": "070004", "符合條款": "第53款"}
+        twse = {**base, "公司代號": "1234", "公司名稱": "甲", "主旨 ": "本公司發生\r\n資安事件", "說明": "內文"}
+        otc = {**base, "SecuritiesCompanyCode": "5678", "CompanyName": "乙", "主旨": "董事會決議股利", "說明": "x"}
+        got = collect.mops_rows([twse], "sii")[0]
+        self.assertEqual((got["id"], got["title"], got["tier"]), ("1234-2026-11-30-70004", "本公司發生 資安事件", "A"))
+        self.assertNotIn("內文", json.dumps(got, ensure_ascii=False))
+        self.assertEqual(collect.mops_rows([otc], "otc"), [])
+
+    def test_personnel_change_excluded(self):
+        self.assertFalse(rules.mops_match("公告本公司資安長異動")[0])
+
+    def test_export_is_deterministic_and_drops_extra_fields(self):
+        d = sandbox()
+        put(d, [{**NEWS, "body": "不可公開"}])
+        month = os.path.join(d, "data", "news", "2026-12.jsonl")
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        first = read(month)
+        run(d, "export.py", "incoming")
+        self.assertEqual(first, read(month))
+        self.assertNotIn("不可公開", first)
+
+    def test_export_rejects_bad_date_and_url(self):
+        d = sandbox()
+        put(d, [{**NEWS, "date": "../../x/y"}, {**NEWS, "url": "javascript:alert(1)"}])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        self.assertFalse(os.path.exists(os.path.join(d, "data", "news")))
+
+    def test_check_rejects_body(self):
+        d = tempfile.mkdtemp()
+        os.mkdir(os.path.join(d, "news"))
+        with open(os.path.join(d, "news", "2026-12.jsonl"), "w", encoding="utf-8") as f:
+            f.write(json.dumps({**{k: v for k, v in NEWS.items() if k != "kind"}, "body": "x"}) + "\n")
+        self.assertTrue(check.check(d))
+
+    def test_named_person_not_published_and_status_checked(self):
+        d = sandbox()
+        put(d, [{**NEWS, "kind": "mops", "title": "對王小明先生提起訴訟"}])
+        run(d, "export.py", "incoming")
+        self.assertFalse(os.path.exists(os.path.join(d, "data", "mops")))
+        root = tempfile.mkdtemp()
+        with open(os.path.join(root, "status.json"), "w") as f:
+            json.dump({"cna": {"ok": True, "body": "x"}}, f)
+        self.assertTrue(check.check(root))
+
+    def test_litigation_titles_and_leak_strings_dropped(self):
+        self.assertTrue(rules.mops_private("對前員工王小明經檢察官提起公訴"))
+        self.assertFalse(rules.mops_private("本公司發生資安事件，已向檢調報案"))
+        d = sandbox()
+        put(d, [{**NEWS, "title": "資安 someone@gmail.com"}])
+        run(d, "export.py", "incoming")
+        self.assertFalse(os.path.exists(os.path.join(d, "data", "news")))
+
+    def test_title_cannot_break_inline_script(self):
+        d = sandbox()
+        put(d, [{**NEWS, "kind": "mops", "title": "資安 <!--<script> </script>", "org": "甲", "code": "1", "tier": "A"}])
+        run(d, "export.py", "incoming")
+        run(d, "build.py")
+        page = read(os.path.join(d, "_site", "index.html"))
+        data_line = next(l for l in page.splitlines() if l.startswith("const D = "))
+        self.assertNotIn("<", data_line)
+
+    def test_build_with_empty_data(self):
+        d = sandbox()
+        p = run(d, "build.py")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertTrue(os.path.exists(os.path.join(d, "_site", "index.html")))
+
+    def test_failed_source_keeps_old_data_and_last_ok(self):
+        d = sandbox()
+        put(d, [NEWS])
+        status = os.path.join(d, "incoming", "status.json")
+        with open(status, "w") as f:
+            json.dump({"cna": {"ok": True, "at": "2026-12-01 07:00", "parsed": 1, "kept": 1}}, f)
+        run(d, "export.py", "incoming")
+        os.remove(os.path.join(d, "incoming", "x.jsonl"))
+        with open(status, "w") as f:
+            json.dump({"cna": {"ok": False, "at": "2026-12-02 07:00", "error": "URLError: x"}}, f)
+        run(d, "export.py", "incoming")
+        s = json.loads(read(os.path.join(d, "data", "status.json")))["cna"]
+        self.assertEqual((s["ok"], s["last_ok"], s["error"]), (False, "2026-12-01 07:00", "URLError"))
+        self.assertIn("資安", read(os.path.join(d, "data", "news", "2026-12.jsonl")))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>資訊資安情資彙整</title>
+<style>
+:root{--bg:#f5f6f8;--surface:#fff;--ink:#191919;--muted:#63676e;--line:#e3e5e9;--accent:#1d5fb8;--attack:#2a78d6;--fail:#eb6834;--unknown:#9a9ea5;--bad:#b3261e;--badbg:#fdecea}
+@media (prefers-color-scheme:dark){:root{--bg:#111214;--surface:#191a1d;--ink:#ececee;--muted:#9da1a8;--line:#2c2e33;--accent:#7fb0f5;--attack:#3987e5;--fail:#d95926;--unknown:#6d7178;--bad:#ffb4ab;--badbg:#3a1d1b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:12px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+h1{font-size:20px;margin:0}
+.muted{color:var(--muted);font-size:13px}
+.alert{background:var(--badbg);color:var(--bad);border-radius:8px;padding:6px 12px;margin-top:8px;font-size:13px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px 0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav button{padding:6px 14px;border-bottom:3px solid transparent;color:var(--muted)}
+nav button[aria-pressed=true]{border-color:var(--accent);color:var(--ink);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.stat b{display:block;font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{padding:3px 10px;border-radius:6px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+input[type=search]{flex:1;min-width:160px;font:inherit;font-size:14px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+h2{font-size:14px;margin:16px 0 6px;color:var(--muted)}
+ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+li{padding:9px 12px;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+a{color:var(--accent);text-decoration:none;overflow-wrap:anywhere}
+a:hover{text-decoration:underline}
+.org{font-weight:600;margin-right:6px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:2px;font-size:12px;color:var(--muted)}
+.tag{border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+details summary{cursor:pointer;color:var(--accent)}
+details[open]{flex-basis:100%}
+details div{padding:3px 0 0 4px}
+.more{display:block;width:100%;padding:8px;color:var(--accent);border-top:1px solid var(--line)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.card h3{font-size:15px;margin:0 0 6px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-bottom:6px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--muted);font-size:11px}
+.col{cursor:pointer}
+.col:hover .hit,.col.sel .hit{fill:var(--line);opacity:.55}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hrow{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;font-size:13px;padding:2px 0;width:100%;text-align:left}
+.hrow i{display:block;height:12px;background:var(--attack);border-radius:0 4px 4px 0}
+.hrow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:6px 10px;border-radius:6px;font-size:12px;white-space:pre;display:none;z-index:9}
+table{border-collapse:collapse;font-size:13px;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:3px 8px;text-align:right}
+td:first-child,th:first-child{text-align:left}
+[hidden]{display:none!important}
+@media (max-width:640px){.stats{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.hrow{grid-template-columns:120px 1fr 32px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>資訊資安情資彙整</h1><span class="muted" id="built"></span></header>
+<p class="muted">整理公開資訊並附原始連結，不研判是否為資安事件；內容以原公告、原報導為準。</p>
+<div id="status"></div>
+<p class="muted"><a href="history.html">歷史查詢</a></p>
+<nav id="views"></nav>
+<div class="bar" id="bar"><div class="seg" id="topic"></div><div class="seg" id="source"></div><div class="seg" id="tier"></div><div class="seg" id="scope"></div><input type="search" id="q" placeholder="搜尋公司、代號、廠商、CVE、標題" aria-label="搜尋"></div>
+<main id="list"></main>
+<p class="muted" id="note"></p>
+<details class="muted" id="health"><summary>資料來源狀態</summary><div id="healthbody"></div></details>
+<p class="muted" id="fix"></p>
+</div>
+<div id="tip"></div>
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? n[k] = v : n.setAttribute(k, v);
+  n.append(...kids.filter(k => k !== null && k !== ''));
+  return n;
+};
+const link = (u, t) => /^https?:\/\//.test(u) ? el('a', {href: u, target: '_blank', rel: 'noopener noreferrer'}, t) : el('span', {}, t);
+const VIEWS = [['kev', '漏洞警示'], ['mops', '公司重訊'], ['official', '官方資訊'], ['news', '新聞'], ['trend', '趨勢']];
+const NOTES = {
+  kev: 'CISA 已知遭利用漏洞清單（KEV）近 90 天新增項目，由 CISA 認定。「常用廠商」是本頁清單的比對結果，不代表你的環境受影響。',
+  mops: '公司自己發布的重大訊息，本頁用公開的關鍵字規則挑選。「主旨明寫資安」只列主旨直接寫資安用詞者。2026-12-01 起取自證交所、櫃買開放資料（僅上市、上櫃），連結為觀測站首頁，請用代號與日期查詢。',
+  official: '近 90 天。資安署、資安院、TACERT 的月報、週報與分析報告；金管會只收重大裁罰 RSS 中內文提到資訊或個資的案件。',
+  news: '近 14 天的媒體報導標題與連結。「資安關鍵字」只看標題用語，不代表事件認定；自由時報只收資安關鍵字搜尋結果。',
+  trend: '重訊圖是符合本頁關鍵字的公告則數，不是事件件數；揭露規定歷年有調整，且 2026-12-01 起不含興櫃與公開發行公司。通報件數取自資安署開放資料。',
+};
+const state = {view: 'kev', topic: '資安關鍵字', source: '全部', tier: 'A', scope: '全部', q: '', limit: 60, period: null};
+
+function seg(box, options, key) {
+  box.replaceChildren(...options.map(([value, label]) =>
+    el('button', {'aria-pressed': state[key] === value, onclick: () => { state[key] = value; state.limit = 60; if (key === 'view') { state.source = '全部'; state.period = null; scrollTo(0, 0); } draw(); }}, label)));
+}
+
+const tags = xs => xs.filter(Boolean).map(t => el('span', {class: 'tag'}, t));
+function row(x) {
+  const head = x.o ? el('span', {class: 'org'}, `${x.o}（${x.c}）`) : x.p ? el('span', {class: 'org'}, `${x.s} ${x.p}`) : null;
+  let meta = [];
+  if (x.o) meta = [...tags(x.w), x.link ? null : el('span', {}, `請以代號 ${x.c}、日期 ${x.d} 至觀測站查詢`)];
+  else if (x.p) meta = [el('span', {}, x.c), ...tags([x.w && '常用廠商', x.r && '勒索軟體利用'])];
+  else meta = [el('span', {}, x.s), ...tags(x.v || [])];
+  meta = meta.filter(Boolean);
+  return el('li', {}, el('div', {}, head, link(x.u, x.t)), meta.length ? el('div', {class: 'meta'}, ...meta) : null);
+}
+
+function listByDate(items) {
+  if (!items.length) return [el('p', {class: 'muted'}, '沒有符合的項目。清空搜尋或改篩選條件試試。')];
+  const shown = items.slice(0, state.limit), days = {};
+  shown.forEach(x => (days[x.d] ||= []).push(x));
+  const nodes = Object.keys(days).sort().reverse().flatMap(d => [
+    el('h2', {}, `${d}（${'日一二三四五六'[new Date(d + 'T00:00:00').getDay()]}）`), el('ul', {}, ...days[d].map(row))]);
+  if (items.length > shown.length) nodes.push(el('button', {class: 'more', onclick: () => { state.limit += 100; draw(); }}, `顯示更多（還有 ${items.length - shown.length} 則）`));
+  return nodes;
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (tag, a, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); n.append(...kids); return n; };
+
+function chart(title, periods, label) {
+  const narrow = innerWidth < 640, width = narrow ? 360 : 920, height = 190, left = 30;
+  const counts = periods.map(p => mopsRows().filter(m => m.d.startsWith(p)).length);
+  const max = Math.max(...counts, 1), step = Math.max(1, Math.ceil(max / 4 / 5) * 5), top = step * Math.ceil(max / step);
+  const slot = (width - left) / periods.length, bw = Math.min(34, slot * .68), y = v => height - v / top * (height - 8);
+  const svg = sv('svg', {viewBox: `0 0 ${width} ${height + 20}`, role: 'img', 'aria-label': title});
+  for (let v = 0; v <= top; v += step) svg.append(sv('line', {x1: left, x2: width, y1: y(v), y2: y(v), stroke: 'var(--line)'}), sv('text', {x: left - 6, y: y(v) + 4, 'text-anchor': 'end'}, String(v)));
+  periods.forEach((p, i) => {
+    const x = left + i * slot, g = sv('g', {class: 'col' + (state.period === p ? ' sel' : ''), tabindex: 0, 'data-p': p, 'data-n': counts[i]});
+    g.append(sv('rect', {class: 'hit', x, y: 0, width: slot, height, fill: 'transparent'}),
+      sv('rect', {x: x + (slot - bw) / 2, y: y(counts[i]), width: bw, height: height - y(counts[i]), rx: 2, fill: 'var(--attack)'}));
+    g.onmousemove = ev => { const t = $('tip'); t.textContent = `${p}　${counts[i]} 則`; t.style.display = 'block'; t.style.left = Math.min(ev.clientX + 12, innerWidth - 130) + 'px'; t.style.top = ev.clientY + 12 + 'px'; };
+    g.onmouseleave = () => $('tip').style.display = 'none';
+    g.onclick = g.onkeydown = ev => { if (ev.type === 'keydown' && ev.key !== 'Enter') return; state.period = p; state.limit = 60; $('tip').style.display = 'none'; draw(); $('picked').scrollIntoView({block: 'start'}); };
+    svg.append(g);
+    if (i % Math.ceil(periods.length / (width / 62)) === 0) svg.append(sv('text', {x: x + slot / 2, y: height + 15, 'text-anchor': 'middle'}, label(p)));
+  });
+  return el('div', {class: 'card'}, el('h3', {}, title), svg);
+}
+
+const mopsRows = () => state.tier === 'A' ? D.mops.filter(x => x.a) : D.mops;
+
+function statsCard() {
+  if (!D.stats.length) return null;
+  const max = Math.max(...D.stats.map(s => s[1]), 1);
+  return el('div', {class: 'card'}, el('h3', {}, '資安署：政府機關資安事件通報件數（近 24 個月）'),
+    ...D.stats.map(([m, n]) => { const bar = el('i'); bar.style.width = n / max * 100 + '%';
+      return el('div', {class: 'hrow'}, el('span', {}, m), el('span', {}, bar), el('span', {}, String(n))); }));
+}
+
+function trend() {
+  const rows = mopsRows();
+  if (!rows.length) return [el('p', {class: 'muted'}, '目前沒有重訊資料。'), statsCard()].filter(Boolean);
+  const end = rows[0].d, years = [];
+  for (let y = +rows[rows.length - 1].d.slice(0, 4); y <= +end.slice(0, 4); y++) years.push(String(y));
+  const months = [];
+  let [y, m] = end.slice(0, 7).split('-').map(Number);
+  for (let i = 0; i < 24; i++) { months.unshift(`${y}-${String(m).padStart(2, '0')}`); if (--m === 0) { m = 12; y--; } }
+  const picked = state.period ? rows.filter(x => x.d.startsWith(state.period)) : [];
+  return [chart(`每年重訊則數（${years[0]}～${end}，最後一年未滿）`, years, p => p),
+    chart('近 24 個月每月重訊則數', months, p => p.slice(2).replace('-', '/')),
+    el('div', {id: 'picked'}, ...(state.period ? [el('h2', {}, `${state.period} · ${picked.length} 則`), ...listByDate(picked)] : [el('p', {class: 'muted'}, '點長條列出該期的重訊。')])), statsCard()].filter(Boolean);
+}
+
+function draw() {
+  seg($('views'), VIEWS, 'view');
+  const v = state.view, isNews = v === 'news';
+  $('bar').hidden = false;
+  $('q').hidden = v === 'trend';
+  $('tier').hidden = !(v === 'mops' || v === 'trend');
+  $('scope').hidden = v !== 'kev';
+  if (!$('tier').hidden) seg($('tier'), [['A', '主旨明寫資安'], ['全部', '全部命中']], 'tier');
+  $('topic').hidden = !isNews;
+  $('source').hidden = !(isNews || v === 'official');
+  $('note').textContent = NOTES[v];
+  if (v === 'trend') { $('list').replaceChildren(...trend()); return; }
+  let items = v === 'mops' ? mopsRows() : D[v];
+  if (v === 'kev') { seg($('scope'), [['全部', '全部'], ['常用', '只看常用廠商']], 'scope'); if (state.scope === '常用') items = items.filter(x => x.w); }
+  if (isNews) { seg($('topic'), [['資安關鍵字', '資安關鍵字'], ['全部', '全部資訊']], 'topic'); if (state.topic !== '全部') items = items.filter(x => x.sec); }
+  if (isNews || v === 'official') {
+    seg($('source'), ['全部', ...new Set(D[v].map(x => x.s))].map(s => [s, s.replace('臺灣學術網路危機處理中心', 'TACERT').replace('國家資通安全研究院', '資安院').replace('資通安全署', '資安署')]), 'source');
+    if (state.source !== '全部') items = items.filter(x => x.s === state.source);
+  }
+  const q = state.q.trim().toLowerCase();
+  if (q) items = items.filter(x => [x.o, x.c, x.s, x.p, x.t].filter(Boolean).join(' ').toLowerCase().includes(q));
+  $('list').replaceChildren(...listByDate(items));
+}
+
+$('built').textContent = `更新時間 ${D.built}`;
+const bad = D.status.filter(h => h.warn);
+if (bad.length) $('status').append(el('div', {class: 'alert'}, '⚠ 部分來源本次沒有更新（沿用舊資料）：' + bad.map(h => `${h.s}（最後成功 ${h.last || '無'}）`).join('、')));
+$('healthbody').append(...D.status.map(h => el('div', {}, `${h.ok ? '✓' : '✗'} ${h.s}　最後成功 ${h.last || '無'}` + (h.ok ? `　本次 ${h.kept} 筆` : `　${h.error}`))));
+$('health').hidden = !D.status.length;
+$('fix').append('內容有誤或需要下架，請', D.repo ? link(`https://github.com/${D.repo}/issues`, '開 GitHub issue') : '聯絡維護者', '，7 天內處理。');
+$('q').oninput = e => { state.q = e.target.value; state.limit = 60; draw(); };
+draw();
+</script>
+</body>
+</html>

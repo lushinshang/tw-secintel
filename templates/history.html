@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>歷史查詢｜資訊資安情資彙整</title>
+<style>
+:root{--bg:#f5f6f8;--surface:#fff;--ink:#191919;--muted:#63676e;--line:#e3e5e9;--accent:#1d5fb8;--attack:#2a78d6;--fail:#eb6834;--unknown:#9a9ea5;--bad:#b3261e;--badbg:#fdecea}
+@media (prefers-color-scheme:dark){:root{--bg:#111214;--surface:#191a1d;--ink:#ececee;--muted:#9da1a8;--line:#2c2e33;--accent:#7fb0f5;--attack:#3987e5;--fail:#d95926;--unknown:#6d7178;--bad:#ffb4ab;--badbg:#3a1d1b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:12px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+h1{font-size:20px;margin:0}
+.muted{color:var(--muted);font-size:13px}
+.alert{background:var(--badbg);color:var(--bad);border-radius:8px;padding:6px 12px;margin-top:8px;font-size:13px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px 0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav button{padding:6px 14px;border-bottom:3px solid transparent;color:var(--muted)}
+nav button[aria-pressed=true]{border-color:var(--accent);color:var(--ink);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.stat b{display:block;font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{padding:3px 10px;border-radius:6px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+input[type=search]{flex:1;min-width:160px;font:inherit;font-size:14px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+h2{font-size:14px;margin:16px 0 6px;color:var(--muted)}
+ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+li{padding:9px 12px;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+a{color:var(--accent);text-decoration:none;overflow-wrap:anywhere}
+a:hover{text-decoration:underline}
+.org{font-weight:600;margin-right:6px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:2px;font-size:12px;color:var(--muted)}
+.tag{border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+details summary{cursor:pointer;color:var(--accent)}
+details[open]{flex-basis:100%}
+details div{padding:3px 0 0 4px}
+.more{display:block;width:100%;padding:8px;color:var(--accent);border-top:1px solid var(--line)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.card h3{font-size:15px;margin:0 0 6px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-bottom:6px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--muted);font-size:11px}
+.col{cursor:pointer}
+.col:hover .hit,.col.sel .hit{fill:var(--line);opacity:.55}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hrow{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;font-size:13px;padding:2px 0;width:100%;text-align:left}
+.hrow i{display:block;height:12px;background:var(--attack);border-radius:0 4px 4px 0}
+.hrow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:6px 10px;border-radius:6px;font-size:12px;white-space:pre;display:none;z-index:9}
+table{border-collapse:collapse;font-size:13px;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:3px 8px;text-align:right}
+td:first-child,th:first-child{text-align:left}
+[hidden]{display:none!important}
+@media (max-width:640px){.stats{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.hrow{grid-template-columns:120px 1fr 32px}}
+</style>
+<style>select{font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>歷史查詢</h1><a href="index.html">回最新資訊</a></header>
+<p class="muted">整理公開資訊並附原始連結，不研判是否為資安事件。新聞自本頁開始收集後累積，較早月份不完整。</p>
+<div class="bar">
+<select id="kind" aria-label="類別"><option value="mops">公司重訊</option><option value="official">官方資訊</option><option value="news">新聞</option><option value="kev">漏洞（KEV）</option></select>
+<label>起 <select id="from"></select></label><label>迄 <select id="to"></select></label>
+<input type="search" id="q" placeholder="搜尋公司、代號、廠商、CVE、標題" aria-label="搜尋">
+</div>
+<p class="muted" id="count" role="status"></p>
+<main id="list"></main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let manifest = {}, rows = [], limit = 100, seq = 0;
+const cache = {};
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? n[k] = v : n.setAttribute(k, v);
+  n.append(...kids.filter(k => k !== null && k !== ''));
+  return n;
+}
+const link = (u, t) => /^https?:\/\//.test(u) ? el('a', {href: u, target: '_blank', rel: 'noopener noreferrer'}, t) : el('span', {}, t);
+async function month(kind, m) {
+  const key = `${kind}/${m}`;
+  if (!cache[key]) {
+    const r = await fetch(`data/${key}.jsonl`);
+    if (!r.ok) throw new Error(`${key}: HTTP ${r.status}`);
+    cache[key] = (await r.text()).split('\n').filter(Boolean).map(l => JSON.parse(l));
+  }
+  return cache[key];
+}
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const hit = q ? rows.filter(x => [x.org, x.code, x.vendor, x.product, x.id, x.source, x.title].filter(Boolean).join(' ').toLowerCase().includes(q)) : rows;
+  $('count').textContent = `${hit.length} 筆`;
+  const nodes = [el('ul', {}, ...hit.slice(0, limit).map(x => el('li', {},
+    el('div', {}, x.org ? el('span', {class: 'org'}, `${x.org}（${x.code}）`) : x.vendor ? el('span', {class: 'org'}, `${x.vendor} ${x.product}`) : null, link(x.url, x.title)),
+    el('div', {class: 'meta'}, el('span', {}, x.date), el('span', {}, x.vendor ? x.id : x.source)))))];
+  if (hit.length > limit) nodes.push(el('button', {class: 'more', onclick: () => { limit += 200; render(); }}, `顯示更多（還有 ${hit.length - limit} 則）`));
+  $('list').replaceChildren(...(hit.length ? nodes : [el('p', {class: 'muted'}, '沒有符合的項目。放寬月份或清空搜尋試試。')]));
+}
+async function load() {
+  const mine = ++seq, kind = $('kind').value, [a, b] = [$('from').value, $('to').value].sort();
+  $('count').textContent = '讀取中…';
+  try {
+    const parts = await Promise.all((manifest[kind] || []).filter(m => m >= a && m <= b).map(m => month(kind, m)));
+    if (mine !== seq) return;
+    rows = parts.flat().sort((x, y) => y.date.localeCompare(x.date));
+    limit = 100;
+    render();
+  } catch (e) { if (mine === seq) { $('count').textContent = `讀取失敗：${e.message}`; $('list').replaceChildren(); } }
+}
+function months() {
+  const ms = manifest[$('kind').value] || [];
+  for (const id of ['from', 'to']) $(id).replaceChildren(...ms.slice().reverse().map(m => el('option', {value: m}, m)));
+  if (ms.length) { $('from').value = ms[Math.max(0, ms.length - 12)]; $('to').value = ms[ms.length - 1]; }
+  load();
+}
+fetch('data/manifest.json').then(r => r.json()).then(m => { manifest = m; months(); }).catch(() => $('count').textContent = '目前沒有資料。');
+$('kind').onchange = months;
+$('from').onchange = $('to').onchange = load;
+$('q').oninput = () => { limit = 100; render(); };
+</script>
+</body>
+</html>

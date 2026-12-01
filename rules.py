@@ -25,6 +25,16 @@ NOT_EVENT = re.compile(r"資訊安全(長|主管|專責)|資安(長|主管|專�
 # A 層：主旨明寫資安用詞
 TIER_A = re.compile(r"(?<![投募])資安|資通安全|資訊安全|網路攻擊|網攻|駭|勒索(軟體|病毒)|電腦病毒|DDoS|阻斷服務|個資|個人資料|資料外洩|外洩事件|入侵")
 
+# 不放上公開頁的重訊：主旨可能指名個人。加了稱謂的，或「提到訴訟或個人身分、且主旨沒明寫資安」的
+PERSON = re.compile(r"先生|女士|小姐")
+LEGAL = re.compile(r"訴訟|起訴|公訴|被告|提告|告訴|告發|判決|檢察|檢調|法院|搜索|約談|董事|監察人|監事|獨董|股東|經理|員工|代表人|負責人|發言人|主管|委員|解任|競業")
+# 公開資料不得出現的字串
+LEAK = re.compile(r"/Users/|/home/runner|protonmail|@gmail\.com")
+
+
+def mops_private(subject):
+    return bool(PERSON.search(subject) or (LEGAL.search(subject) and not TIER_A.search(subject)))
+
 
 def mops_match(subject, body=""):
     """回傳 (列不列, 命中詞, 層級)。歷史資料沒有內文時只看主旨。"""
