@@ -9,7 +9,6 @@ import argparse
 import csv
 import datetime as dt
 import email.utils
-import gzip
 import html
 import io
 import json
@@ -20,6 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from zoneinfo import ZoneInfo
 
 import rules
@@ -31,10 +31,18 @@ TPE = ZoneInfo("Asia/Taipei")
 _last = [0.0]
 
 
-def decode(raw):
-    """有些站（deepmind.google）不管我們有沒有要求都回 gzip；不解壓會讀到亂碼。"""
+MAX_BYTES = 50_000_000  # 單一回應（解壓後）上限；目前最大的 KEV JSON 約 1 MB
+
+
+def decode(raw, limit=MAX_BYTES):
+    """有些站（deepmind.google）不管我們有沒有要求都回 gzip；不解壓會讀到亂碼。解壓後超過上限就拒絕，避免壓縮炸彈。"""
+    if len(raw) > limit:
+        raise ValueError("回應過大")
     if raw[:2] == b"\x1f\x8b":
-        raw = gzip.decompress(raw)
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        raw = d.decompress(raw, limit)
+        if d.unconsumed_tail:
+            raise ValueError("解壓後回應過大")
     return raw.decode("utf-8-sig", "replace")
 
 
@@ -48,7 +56,7 @@ def get(url, data=None, headers=None, tries=2):
         try:
             req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, **(headers or {})})
             with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-                return decode(r.read())
+                return decode(r.read(MAX_BYTES + 1))
         except urllib.error.HTTPError as e:
             if i == tries - 1 or e.code not in (429, 500, 502, 503, 504):
                 raise
