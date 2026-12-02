@@ -55,6 +55,26 @@ class Pipeline(unittest.TestCase):
     def test_personnel_change_excluded(self):
         self.assertFalse(rules.mops_match("公告本公司資安長異動")[0])
 
+    def test_routine_notices_excluded(self):
+        for t in ("代子公司中華資安國際(股)公司公告取得中華電信(股)公司使用權資產", "公告修訂本公司107年度年報部分內容 (增列資安風險評估)",
+                  "公告本公司設置資通安全委員會", "資通安全委員會任期屆滿", "本公司董事會通過投資智能資安科技股份有限公司",
+                  "代子公司公告董事會決議增資安傑特科技(股)公司"):
+            self.assertFalse(rules.mops_match(t)[0], t)
+        for t in ("本公司部分資訊系統遭受駭客網路攻擊", "說明本公司資安事件", "公告子公司遭勒索軟體攻擊"):
+            self.assertTrue(rules.mops_match(t)[0], t)
+
+    def test_export_removes_stored_routine_notices(self):
+        d = sandbox()
+        row = {**NEWS, "kind": "mops", "org": "甲", "code": "1", "tier": "A"}
+        put(d, [{**row, "id": "a", "title": "公告取得使用權資產 資安"}, {**row, "id": "b", "title": "本公司遭駭客攻擊"}])
+        data = os.path.join(d, "data", "mops")
+        os.makedirs(data)  # 規則上線前已存進去的舊筆
+        with open(os.path.join(data, row["date"][:7] + ".jsonl"), "w", encoding="utf-8") as f:
+            f.write(json.dumps({k: v for k, v in {**row, "id": "a", "title": "公告取得使用權資產 資安"}.items() if k != "kind"}, ensure_ascii=False) + "\n")
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        titles = [json.loads(l)["title"] for p in os.listdir(data) for l in read(os.path.join(data, p)).splitlines()]
+        self.assertEqual(titles, ["本公司遭駭客攻擊"])
+
     def test_export_is_deterministic_and_drops_extra_fields(self):
         d = sandbox()
         put(d, [{**NEWS, "body": "不可公開"}])

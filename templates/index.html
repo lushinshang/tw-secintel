@@ -24,6 +24,7 @@
     <p id="note"></p>
     <p>整理公開資訊並附原始連結，不研判是否為資安事件；內容以原公告、原報導為準。</p>
     <details id="health"><summary>資料來源狀態</summary><div class="nums" id="healthbody"></div></details>
+    <details id="method"><summary>收錄方法</summary><div class="nums" id="methodbody"></div></details>
     <p id="fix"></p>
     <p><a href="index2.html">資料敘事：已知遭利用的漏洞</a></p>
   </footer>
@@ -39,6 +40,7 @@ const el = (tag, attrs = {}, ...kids) => {
   return n;
 };
 const link = (u, t) => /^https?:\/\//.test(u) ? el('a', {href: u, target: '_blank', rel: 'noopener noreferrer'}, t) : el('span', {}, t);
+const norm = t => t.toLowerCase().replace(/臺/g, '台'); // 台／臺視為同一字
 const hoursAgo = t => (Date.now() - new Date(t.replace(' ', 'T') + '+08:00')) / 36e5;
 const isNew = x => !!x.n && hoursAgo(x.n) <= 24;
 const short = s => s.replace('臺灣學術網路危機處理中心', 'TACERT').replace('國家資通安全研究院', '資安院').replace('資通安全署', '資安署');
@@ -58,6 +60,10 @@ const NOTES = {
   official: '近 90 天。資安署、資安院、TACERT 的月報、週報與分析報告，CISA 公告（含工控系統通告）；金管會只收重大裁罰 RSS 中內文提到資訊或個資的案件。',
   news: '近 14 天的媒體與廠商部落格標題與連結，含國際來源（英文標題原樣顯示）。「資安」「AI」只看標題用語或來源屬性，不代表事件認定；自由時報只收資安關鍵字搜尋結果，資安人只讀首頁、無發布日（日期為本站首次收到日）。',
   trend: '則數反映收錄與揭露的多寡，不是事件件數。',
+};
+const summary = () => {
+  const span = rows => { const ds = rows.map(x => x.d).sort(); return ds.length ? `${ds[0]} 至 ${ds[ds.length - 1]}` : '無資料'; };
+  return `本頁收錄：公司重訊 ${D.mops.length} 則（${span(D.mops)}）、官方資訊 ${D.official.length} 則（近 90 天）、新聞 ${D.news.filter(x => x.sec || x.ai).length} 則（近 14 天）、漏洞 ${vulns().length} 筆（近 90 天）；更新 ${D.built.replace(/-/g, '/')}。`;
 };
 const state = {view: 'home', topic: '資安或AI', region: '全部', source: '全部', tier: 'A', scope: '全部', q: '', limit: 60, period: null};
 
@@ -189,7 +195,7 @@ function draw() {
   $('region').hidden = !isNews;
   $('source').hidden = !(isNews || v === 'official');
   if (!$('tier').hidden) seg($('tier'), [['A', '主旨明寫資安'], ['全部', '全部命中']], 'tier');
-  $('note').textContent = NOTES[v];
+  $('note').textContent = (v === 'home' ? summary() + ' ' : '') + NOTES[v];
   if (v === 'home') { $('list').replaceChildren(...home()); return; }
   if (v === 'trend') { $('list').replaceChildren(el('div', {}, ...trend())); return; }
   let items = v === 'mops' ? mopsRows() : v === 'kev' ? vulns() : D[v];
@@ -205,8 +211,8 @@ function draw() {
     seg($('source'), ['全部', ...new Set(D[v].map(x => x.s))].map(s => [s, short(s)]), 'source');
     if (state.source !== '全部') items = items.filter(x => x.s === state.source);
   }
-  const q = state.q.trim().toLowerCase();
-  if (q) items = items.filter(x => [x.o, x.c, x.s, x.p, x.t].filter(Boolean).join(' ').toLowerCase().includes(q));
+  const q = state.q.trim();
+  if (q) items = items.filter(x => norm([x.o, x.c, x.s, x.p, x.t].filter(Boolean).join(' ')).includes(norm(q)));
   $('list').replaceChildren(...feed(items));
 }
 
@@ -225,7 +231,13 @@ $('healthbody').append(...D.status.slice().sort((a, b) => rank(a) - rank(b)).map
 $('health').open = troubled > 0;
 $('health-dot').onclick = () => { $('health').open = true; $('health').scrollIntoView({behavior: 'smooth', block: 'center'}); };
 $('health').hidden = !D.status.length;
-$('built').textContent = `更新 ${D.built.slice(5).replace('-', '/')}`;
+$('built').textContent = `更新 ${D.built.replace(/-/g, '/')}`;
+if (hoursAgo(D.built) > STALE_PAGE_HOURS) { $('built').classList.add('stale'); $('built').title = '已超過 18 小時沒有更新'; }
+$('methodbody').append(
+  el('span', {}, '公司重訊：主旨或內文命中公開的關鍵字規則才列入；「主旨明寫資安」是主旨直接出現資安用語的子集。'),
+  el('span', {}, '已排除撞到「資安」二字的例行公告：公司名含資安的使用權資產、年報修訂、資安委員會人事、投資或增資資安公司。'),
+  el('span', {}, '新聞：標題或來源屬性命中資安或 AI 用語才列入；每則附原始連結，內容以原報導為準。'),
+  el('span', {}, '本站不研判是否為資安事件，也不合併同一事件的多則公告。規則全文：', D.repo ? link(`https://github.com/${D.repo}/blob/main/rules.py`, 'rules.py') : 'rules.py'));
 $('fix').append('內容有誤或需要下架，請', D.repo ? link(`https://github.com/${D.repo}/issues`, '開 GitHub issue') : '聯絡維護者', '，7 天內處理。');
 const themeLabel = () => $('theme').textContent = document.documentElement.dataset.theme === 'light' ? '深色模式' : '淺色模式';
 $('theme').onclick = () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch (e) {} themeLabel(); };

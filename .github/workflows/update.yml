@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: write # 用來推送 data/、watchlist.csv 與 gh-pages
+      issues: write # 失敗時開 issue 通知，恢復後自動關閉
     env:
       TZ: Asia/Taipei
     steps:
@@ -71,3 +72,26 @@ jobs:
           git push -q --force "https://x-access-token:${TOKEN}@github.com/${REPO}.git" gh-pages
       - if: steps.collect.outcome == 'failure'
         run: echo "所有來源都收集失敗" && exit 1
+      - name: open issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          n="$(gh issue list --state open --search 'in:title 更新失敗' --json number --jq '.[0].number // empty')"
+          if [ -n "${n}" ]; then
+            gh issue comment "${n}" --body "又失敗了：${RUN_URL}"
+          else
+            gh issue create --title "更新失敗" --body "update workflow 失敗：${RUN_URL}。恢復正常後會自動關閉這則 issue。"
+          fi
+      - name: close issue after recovery
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for n in $(gh issue list --state open --search 'in:title 更新失敗' --json number --jq '.[].number'); do
+            gh issue close "${n}" --comment "已恢復：${RUN_URL}"
+          done

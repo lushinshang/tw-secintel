@@ -46,8 +46,9 @@ async function month(kind, m) {
   return cache[key];
 }
 function render() {
-  const q = $('q').value.trim().toLowerCase();
-  const hit = q ? rows.filter(x => [x.org, x.code, x.vendor, x.product, x.id, x.source, x.title].filter(Boolean).join(' ').toLowerCase().includes(q)) : rows;
+  const norm = t => t.toLowerCase().replace(/臺/g, '台'); // 台／臺視為同一字
+  const q = norm($('q').value.trim());
+  const hit = q ? rows.filter(x => [x.org, x.code, x.vendor, x.product, x.id, x.source, x.title].filter(Boolean).map(norm).join(' ').includes(q)) : rows;
   $('count').textContent = `${hit.length} 筆`;
   const nodes = [el('ul', {class: 'feed'}, ...hit.slice(0, limit).map(x => el('li', {},
     el('time', {class: 'date', datetime: x.date}, x.date.slice(5).replace('-', '/')),

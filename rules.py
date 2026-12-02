@@ -32,6 +32,10 @@ MOPS_KW_BODY = re.compile(r"資安事件|資訊安全事件|資通安全事件|�
 PENALTY = re.compile(r"裁罰|罰鍰|核處|裁處")
 PENALTY_BODY = re.compile(r"資訊|個資|個人資料|系統|資安")
 NOT_EVENT = re.compile(r"資訊安全(長|主管|專責)|資安(長|主管|專責)")
+# 主旨只是撞到「資安」二字的例行公告：公司名含資安、年報修訂、資安委員會人事、投資或增資資安公司
+NOISE = re.compile(
+    r"使用權資產|年報部[分份]內容|增資安|(?:再)?投資[^，。]{0,8}資安|"
+    r"(?:設置|設立|成立|委任|更名)[^，。]{0,20}委員會|委員會[^，。]{0,12}(?:成員|委員|任期|異動)|任期屆滿")
 # A 層：主旨明寫資安用詞
 TIER_A = re.compile(r"(?<![投募])資安|資通安全|資訊安全|網路攻擊|網攻|駭|勒索(軟體|病毒)|電腦病毒|DDoS|阻斷服務|個資|個人資料|資料外洩|外洩事件|入侵")
 
@@ -48,7 +52,7 @@ def mops_private(subject):
 
 def mops_match(subject, body=""):
     """回傳 (列不列, 命中詞, 層級)。歷史資料沒有內文時只看主旨。"""
-    if NOT_EVENT.search(subject):
+    if NOT_EVENT.search(subject) or NOISE.search(subject):
         return False, [], ""
     m = MOPS_KW.search(subject) or MOPS_KW_BODY.search(body)
     if not m and PENALTY.search(subject) and PENALTY_BODY.search(body):

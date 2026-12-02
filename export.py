@@ -77,7 +77,7 @@ def merge(incoming):
                     or rules.LEAK.search(json.dumps(row, ensure_ascii=False))):
                 print(f"[warn] 丟掉格式不符的一筆：{r['source']} date={str(row['date'])[:20]!r}")
                 continue
-            if kind == "mops" and rules.mops_private(row["title"]):
+            if kind == "mops" and (rules.mops_private(row["title"]) or rules.NOISE.search(row["title"])):
                 continue
             put(fresh.setdefault(kind, {}), kind, row)
     return sum(store(kind, rows) for kind, rows in sorted(fresh.items()))
@@ -90,6 +90,8 @@ def store(kind, fresh):
         before[path] = load(path)
         for r in before[path]:
             put(rows, kind, r)
+    if kind == "mops":  # 例行公告規則後來才加的，連已存的舊筆一起清掉
+        rows = {i: r for i, r in rows.items() if not rules.NOISE.search(r["title"])}
     added = sum(i not in rows for i in fresh)
     now = dt.datetime.now(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d %H:%M")
     for i, row in fresh.items():
