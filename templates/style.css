@@ -77,6 +77,7 @@ svg.chart{display:block;width:100%;height:auto;overflow:visible}
 .col:hover .hit,.col.sel .hit{fill:var(--raise)}
 .col.sel .hit{stroke:var(--accent)}
 details summary{cursor:pointer;color:var(--accent);font-size:13px}
+.nums .sick{color:var(--warn)}
 .nums{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px;font-size:12px;color:var(--muted)}
 footer{margin-top:18px}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:6px;font-size:12px;white-space:pre;display:none;z-index:9}

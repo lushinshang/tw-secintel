@@ -135,15 +135,6 @@
   "parsed": 315,
   "usual": 315
  },
- "mitre": {
-  "at": "2026-12-02 08:11",
-  "kept": 7,
-  "last_ok": "2026-12-02 08:11",
-  "low": false,
-  "ok": true,
-  "parsed": 10,
-  "usual": 10
- },
  "mittr": {
   "at": "2026-12-02 08:13",
   "kept": 10,

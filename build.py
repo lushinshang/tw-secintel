@@ -19,7 +19,7 @@ TPE = ZoneInfo("Asia/Taipei")
 NAMES = {"mops_sii": "重大訊息（上市）", "mops_otc": "重大訊息（上櫃）", "acs": "資安署月報", "acs_stats": "資安署通報統計",
          "nics": "資安院週報", "tacert": "TACERT", "fsc": "金管會裁罰 RSS", "kev": "CISA KEV", "cna": "中央社",
          "udn": "聯合新聞網", "tvbs": "TVBS", "nownews": "NOWnews", "ithome": "iThome", "ltn": "自由時報",
-         "cisa": "CISA 公告", "twcert": "TWCERT/CC 漏洞通告", "mitre": "MITRE ATT&CK 版本", "unit42": "Unit 42", "talos": "Cisco Talos",
+         "cisa": "CISA 公告", "twcert": "TWCERT/CC 漏洞通告", "unit42": "Unit 42", "talos": "Cisco Talos",
          "crowdstrike": "CrowdStrike", "trendtw": "趨勢科技部落格", "bleeping": "BleepingComputer", "thn": "The Hacker News",
          "csn": "Cybersecurity News", "isec": "資安人", "technews": "科技新報", "owasp_genai": "OWASP GenAI", "openai": "OpenAI",
          "deepmind": "Google DeepMind", "googleai": "Google AI", "huggingface": "Hugging Face", "mittr": "MIT Technology Review",
@@ -31,7 +31,7 @@ INTL = {"Unit 42", "Cisco Talos", "CrowdStrike", "BleepingComputer", "The Hacker
 # 整站都談資安／AI 的來源：不再逐則比對關鍵字（英文標題也不適用中文關鍵字）
 SEC_SITES = {"Unit 42", "Cisco Talos", "CrowdStrike", "趨勢科技", "BleepingComputer", "The Hacker News", "Cybersecurity News",
              "資安人", "OWASP GenAI"}
-AI_SITES = {"OWASP GenAI", "OpenAI", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review"}
+AI_SITES = {"科技新報 AI", "OWASP GenAI", "OpenAI", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review"}
 
 
 def load(data, kind, since=""):

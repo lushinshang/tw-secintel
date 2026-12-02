@@ -13,7 +13,7 @@
 <body>
 <div class="top"><div class="wrap">
   <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.500 9.5 4.400-1.500 7.500-4.900 7.500-9.5V6z"/><path d="M8 12h2l1.5-3 2 6 1.500-3h1"/></svg>資訊資安情資彙整</h1>
-  <div class="state"><span id="health-dot"></span><span class="mono" id="built"></span><button id="theme" type="button"></button></div>
+  <div class="state"><button type="button" id="health-dot" title="看資料來源狀態"></button><span class="mono" id="built"></span><button id="theme" type="button"></button></div>
   <nav><span id="views" style="display:contents"></span><a href="history.html">歷史查詢</a></nav>
 </div></div>
 <div class="wrap">
@@ -54,7 +54,7 @@ const NOTES = {
   home: '「新增」是本站近 24 小時內第一次收到的項目，不一定是當天發布；每天臺北時間 07、13、21 時收集。',
   kev: 'CISA 已知遭利用漏洞清單（KEV）與 TWCERT/CC 漏洞通告（臺灣廠商產品）近 90 天項目。KEV 由 CISA 認定。「常用廠商」是本頁清單的比對結果，不代表你的環境受影響。',
   mops: '公司自己發布的重大訊息，本頁用公開的關鍵字規則挑選。2026-12-01 起取自證交所、櫃買開放資料（僅上市、上櫃），連結為觀測站首頁，請用代號與日期查詢。',
-  official: '近 90 天。資安署、資安院、TACERT 的月報、週報與分析報告，CISA 公告（含工控系統通告），MITRE ATT&CK 版本公告；金管會只收重大裁罰 RSS 中內文提到資訊或個資的案件。',
+  official: '近 90 天。資安署、資安院、TACERT 的月報、週報與分析報告，CISA 公告（含工控系統通告）；金管會只收重大裁罰 RSS 中內文提到資訊或個資的案件。',
   news: '近 14 天的媒體與廠商部落格標題與連結，含國際來源（英文標題原樣顯示）。「資安」「AI」只看標題用語或來源屬性，不代表事件認定；自由時報只收資安關鍵字搜尋結果，資安人只讀首頁、無發布日（日期為本站首次收到日）。',
   trend: '則數反映收錄與揭露的多寡，不是事件件數。',
 };
@@ -63,7 +63,7 @@ const state = {view: 'home', topic: '資安或AI', region: '全部', source: '�
 function go(view) { state.view = view; state.limit = 60; state.source = '全部'; state.region = '全部'; state.period = null; state.q = ''; $('q').value = ''; scrollTo(0, 0); draw(); }
 function seg(box, options, key) {
   box.replaceChildren(...options.map(([value, label]) =>
-    el('button', {type: 'button', 'aria-pressed': state[key] === value, onclick: () => { state[key] = value; state.limit = 60; if (key === 'tier') state.period = null; draw(); }}, label)));
+    el('button', {type: 'button', 'aria-pressed': state[key] === value, onclick: () => { state[key] = value; state.limit = 60; if (key === 'tier') state.period = null; if (key === 'topic' || key === 'region') state.source = '全部'; draw(); }}, label)));
 }
 
 function row(x) {
@@ -214,12 +214,15 @@ const STALE_PAGE_HOURS = 18, STALE_SOURCE_HOURS = 48;
 const warn = text => $('status').append(el('div', {class: 'alert'}, '⚠ ' + text));
 if (hoursAgo(D.built) > STALE_PAGE_HOURS) warn(`本頁已 ${Math.floor(hoursAgo(D.built))} 小時沒有更新，排程可能停了，內容可能過舊。`);
 const bad = D.status.filter(h => !h.ok || !h.last || hoursAgo(h.last) > STALE_SOURCE_HOURS);
-if (bad.length) warn('部分來源沒有更新（沿用舊資料）：' + bad.map(h => `${h.s}（最後成功 ${h.last || '無'}）`).join('、'));
 const low = D.status.filter(h => h.low && !bad.includes(h));
-if (low.length) warn('部分來源本次筆數異常少，可能漏收（假日也可能如此）：' + low.map(h => h.s).join('、'));
 const troubled = bad.length + low.length;
 if (D.status.length) $('health-dot').append(el('i', {class: troubled || hoursAgo(D.built) > STALE_PAGE_HOURS ? 'bad' : ''}), `來源正常 ${D.status.length - troubled}/${D.status.length}`);
-$('healthbody').append(...D.status.map(h => el('span', {}, `${h.ok ? '✓' : '✗'} ${h.s}　最後成功 ${h.last || '無'}` + (h.ok ? `　本次 ${h.kept} 筆` : `　${h.error}`))));
+// 有問題的來源排最前面並標色；有問題時預設展開。來源異常不放在頁面頂端
+const rank = h => bad.includes(h) ? 0 : low.includes(h) ? 1 : 2;
+$('healthbody').append(...D.status.slice().sort((a, b) => rank(a) - rank(b)).map(h => el('span', {class: rank(h) < 2 ? 'sick' : ''},
+  `${rank(h) === 0 ? '✗' : rank(h) === 1 ? '△' : '✓'} ${h.s}　最後成功 ${h.last || '無'}` + (h.ok ? `　本次 ${h.kept} 筆` : `　${h.error}，沿用舊資料`) + (rank(h) === 1 ? '　筆數偏少，可能漏收（假日也可能如此）' : ''))));
+$('health').open = troubled > 0;
+$('health-dot').onclick = () => { $('health').open = true; $('health').scrollIntoView({behavior: 'smooth', block: 'center'}); };
 $('health').hidden = !D.status.length;
 $('built').textContent = `更新 ${D.built.slice(5).replace('-', '/')}`;
 $('fix').append('內容有誤或需要下架，請', D.repo ? link(`https://github.com/${D.repo}/issues`, '開 GitHub issue') : '聯絡維護者', '，7 天內處理。');

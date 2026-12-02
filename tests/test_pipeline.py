@@ -211,7 +211,7 @@ class Pipeline(unittest.TestCase):
         self.assertNotIn("CDATA", rows[0]["title"])
         rows, _ = self.feed_from("crowdstrike.xml")
         self.assertEqual(rows[0]["date"], "2026-12-01")  # Dec 01 00:00 -0600 = 臺北 12/01 14:00
-        rows, _ = self.feed_from("mitre_atom.xml")
+        rows, _ = self.feed_from("atom_sample.xml")
         self.assertEqual(rows[0]["url"], "https://github.com/mitre-attack/attack-stix-data/releases/tag/v20.1")
         self.assertEqual(rows[0]["title"], "ATT&CK version 20.1")
         rows, _ = self.feed_from("thn.xml")
@@ -224,6 +224,16 @@ class Pipeline(unittest.TestCase):
         self.assertLess(len(bomb), 1000)
         with self.assertRaises(ValueError):
             collect.decode(bomb, limit=10_000)
+
+    def test_ai_rule_has_word_boundaries(self):
+        for t in ["Gmail 推新功能", "He said it", "storage fragment", "imagination", "AIRBUS 訂單", "Dubai ransomware", "Thai hackers",
+                  "Ai Weiwei exhibition", "rag doll", "xClaude", "MyOpenAI", "FOOAI", "Sorare"]:
+            self.assertFalse(rules.AI.search(t), t)
+        for t in ["AI駭客攻破百站", "New LLM released", "OpenAI遭竊密", "使用 MCP 協定", "AI-powered phishing", "Anthropic 發表", "LLMs are"]:
+            self.assertTrue(rules.AI.search(t), t)
+
+    def test_feed_date_without_timezone_is_utc(self):
+        self.assertEqual(collect.feed_date("2026-12-01T20:00:00"), "2026-12-02")  # 無時區視為 UTC → 臺北隔天
 
     def test_feed_date_crosses_midnight_in_taipei(self):
         self.assertEqual(collect.feed_date("Tue, 01 Dec 2026 22:20:26 +0530"), "2026-12-02")

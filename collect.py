@@ -367,8 +367,8 @@ def technews(_):
     """科技新報：全站 feed 只留資安或 AI 標題；AI 分類整個收。"""
     keep = re.compile(rules.SEC.pattern + "|" + rules.AI.pattern, re.I)
     a, n1 = feed("科技新報", "https://technews.tw/feed/", keep)
-    b, n2 = feed("科技新報", "https://technews.tw/category/ai/feed/")
-    return list({r["id"]: r for r in a + b}.values()), n1 + n2
+    b, n2 = feed("科技新報 AI", "https://technews.tw/category/ai/feed/")
+    return list({r["id"]: r for r in a + b}.values()), n1 + n2  # 同一篇兩邊都有時以 AI 分類為準
 
 
 def informationsecurity(_):
@@ -405,7 +405,6 @@ SOURCES = {
     # 國內外資安
     "cisa": ("official", cisa),
     "twcert": ("official", lambda a: feed("TWCERT/CC 漏洞通告", "https://www.twcert.org.tw/tw/rss-132-1.xml")),
-    "mitre": ("official", lambda a: feed("MITRE ATT&CK", "https://github.com/mitre-attack/attack-stix-data/releases.atom", days=400)),
     "unit42": ("news", lambda a: feed("Unit 42", "https://unit42.paloaltonetworks.com/feed/")),
     "talos": ("news", lambda a: feed("Cisco Talos", "https://blog.talosintelligence.com/rss/")),
     "crowdstrike": ("news", lambda a: feed("CrowdStrike", "https://www.crowdstrike.com/en-us/blog/feed")),
