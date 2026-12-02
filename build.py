@@ -30,7 +30,7 @@ INTL = {"Unit 42", "Cisco Talos", "CrowdStrike", "BleepingComputer", "The Hacker
         "OpenAI", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review", "NIST"}
 # 整站都談資安／AI 的來源：不再逐則比對關鍵字（英文標題也不適用中文關鍵字）
 SEC_SITES = {"Unit 42", "Cisco Talos", "CrowdStrike", "趨勢科技", "BleepingComputer", "The Hacker News", "Cybersecurity News",
-             "資安人", "OWASP GenAI"}
+             "資安人", "OWASP GenAI", "iThome 資安"}
 AI_SITES = {"科技新報 AI", "OWASP GenAI", "OpenAI", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review"}
 
 

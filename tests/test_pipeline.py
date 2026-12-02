@@ -259,5 +259,19 @@ class Pipeline(unittest.TestCase):
             collect.get = real
 
 
+    def test_ithome_security_feed_wins_and_counts_as_security(self):
+        """同一篇出現在總 feed 與資安 feed 時，留資安那筆；build 把它算資安，標題沒關鍵字也一樣。"""
+        item = "<item><title>USB2Shell 取得 Root 權限</title><link>https://www.ithome.com.tw/news/1</link><guid>https://www.ithome.com.tw/news/1</guid><pubDate>Wed, 02 Dec 2026 05:00:00 +0000</pubDate></item>"
+        real = collect.get
+        collect.get = lambda *a, **k: f"<rss>{item}</rss>"
+        try:
+            rows, _ = collect.ithome(None)
+        finally:
+            collect.get = real
+        self.assertEqual([r["source"] for r in rows], ["iThome 資安"])
+        import build
+        self.assertIn("iThome 資安", build.SEC_SITES)
+
+
 if __name__ == "__main__":
     unittest.main()

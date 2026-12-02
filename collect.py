@@ -145,14 +145,15 @@ def feed(source, url, keep=None, days=14):
 
 def ithome(_):
     out, n = [], 0
-    for feed in ("https://www.ithome.com.tw/rss", "https://www.ithome.com.tw/rss/security"):
+    # 資安 feed 放後面：同一篇兩邊都有時留資安那筆（標題沒有關鍵字也算資安）
+    for name, feed in (("iThome", "https://www.ithome.com.tw/rss"), ("iThome 資安", "https://www.ithome.com.tw/rss/security")):
         items = re.findall(r"<item>(.*?)</item>", get(feed), re.S)
         n += len(items)
         for it in items:
             u = tag(it, "guid") or tag(it, "link")
             pub = tag(it, "pubDate")
             d = pub[:10] if re.match(r"\d{4}-", pub) else email.utils.parsedate_to_datetime(pub).date().isoformat()
-            out.append(rec("iThome", d, tag(it, "title"), u))
+            out.append(rec(name, d, tag(it, "title"), u))
     if not n:
         raise ValueError("RSS 沒有任何 <item>")
     if sum(bool(r["id"] and r["title"]) for r in out) < len(out) / 2:
