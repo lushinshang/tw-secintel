@@ -80,6 +80,53 @@ def sitemap(source, url):
     return out, valid
 
 
+def feed_date(s):
+    """RSS／Atom 的各種日期寫法 → 臺北日期字串；讀不懂回空字串。"""
+    s = s.strip()
+    d = None
+    try:
+        d = email.utils.parsedate_to_datetime(s)
+    except (TypeError, ValueError):
+        pass
+    if d is None:
+        try:
+            d = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+        except ValueError:
+            try:
+                d = dt.datetime.strptime(s, "%b %d, %Y %H:%M:%S%z")  # CrowdStrike
+            except ValueError:
+                return ""
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=dt.timezone.utc)
+    return d.astimezone(TPE).date().isoformat()
+
+
+def feed(source, url, keep=None, days=14):
+    """通用 RSS／Atom：只取近 days 天，標題符合 keep（正規表示式）才留。格式變了就丟例外。"""
+    text = get(url)
+    items = re.findall(r"<item[ >].*?</item>|<entry[ >].*?</entry>", text, re.S)
+    if not items:
+        raise ValueError("feed 沒有任何 <item>／<entry>")
+    since = (dt.datetime.now(TPE).date() - dt.timedelta(days=days)).isoformat()
+    out, valid = [], 0
+    for it in items:
+        m = re.search(r"<link[^>]*\bhref=\"([^\"]+)\"", it)  # Atom
+        u = html.unescape(m.group(1)) if m else (tag(it, "link") or tag(it, "guid"))
+        t = tag(it, "title")
+        d = ""
+        for name in ("pubDate", "published", "updated", "dc:date"):
+            d = feed_date(tag(it, name)) if tag(it, name) else ""
+            if d:
+                break
+        if u.startswith("http") and t and d:
+            valid += 1
+            if d >= since and (keep is None or keep.search(t)):
+                out.append(rec(source, d, t, u))
+    if valid < len(items) / 2:  # 欄位改名時整批讀不到，要算失敗而不是「0 筆」
+        raise ValueError(f"feed 格式可能改了：{len(items)} 項只讀得到 {valid} 項")
+    return list({r["id"]: r for r in out}.values()), len(items)
+
+
 def ithome(_):
     out, n = [], 0
     for feed in ("https://www.ithome.com.tw/rss", "https://www.ithome.com.tw/rss/security"):
@@ -290,6 +337,39 @@ def kev(_):
     return out, len(out)
 
 
+def cisa(_):
+    """CISA 公告。ICS 公告的標題沒有編號，從網址補上（例：ICSA-26-335-01）。"""
+    rows, n = feed("CISA", "https://www.cisa.gov/cybersecurity-advisories/all.xml")
+    for r in rows:
+        m = re.search(r"/(icsm?a-\d+-\d+-\d+)$", r["url"])
+        if m:
+            r["title"] = f"{m.group(1).upper()}｜{r['title']}"
+    return rows, n
+
+
+def technews(_):
+    """科技新報：全站 feed 只留資安或 AI 標題；AI 分類整個收。"""
+    keep = re.compile(rules.SEC.pattern + "|" + rules.AI.pattern, re.I)
+    a, n1 = feed("科技新報", "https://technews.tw/feed/", keep)
+    b, n2 = feed("科技新報", "https://technews.tw/category/ai/feed/")
+    return list({r["id"]: r for r in a + b}.values()), n1 + n2
+
+
+def informationsecurity(_):
+    """資安人：沒有 RSS 也沒有日期。只讀首頁一頁（robots 未禁止），不碰任何文章頁；日期用首次收到的日子。"""
+    page = "https://www.informationsecurity.com.tw/main/index.aspx"
+    today = dt.datetime.now(TPE).date().isoformat()
+    out = {}
+    for aid, t in re.findall(r'href="[^"]*article_detail\.aspx\?aid=(\d+)[^"]*"[^>]*>(.*?)</a>', get(page), re.S):
+        t = clean(t)
+        if t:
+            u = f"https://www.informationsecurity.com.tw/article/article_detail.aspx?aid={aid}"
+            out[u] = rec("資安人", today, t, u)
+    if len(out) < 3:
+        raise ValueError(f"首頁只讀到 {len(out)} 則文章連結，版面可能改了")
+    return list(out.values()), len(out)
+
+
 # 名稱 -> (類別, 函式)
 SOURCES = {
     "mops_sii": ("mops", lambda a: mops_api("https://openapi.twse.com.tw/v1/opendata/t187ap04_L", "sii")),
@@ -306,6 +386,27 @@ SOURCES = {
     "nownews": ("news", lambda a: sitemap("NOWnews", "https://www.nownews.com/newsSitemap-daily.xml")),
     "ithome": ("news", ithome),
     "ltn": ("news", ltn),
+    # 國內外資安
+    "cisa": ("official", cisa),
+    "twcert": ("official", lambda a: feed("TWCERT/CC 漏洞通告", "https://www.twcert.org.tw/tw/rss-132-1.xml")),
+    "mitre": ("official", lambda a: feed("MITRE ATT&CK", "https://github.com/mitre-attack/attack-stix-data/releases.atom", days=400)),
+    "unit42": ("news", lambda a: feed("Unit 42", "https://unit42.paloaltonetworks.com/feed/")),
+    "talos": ("news", lambda a: feed("Cisco Talos", "https://blog.talosintelligence.com/rss/")),
+    "crowdstrike": ("news", lambda a: feed("CrowdStrike", "https://www.crowdstrike.com/en-us/blog/feed")),
+    "trendtw": ("news", lambda a: feed("趨勢科技", "https://blog.trendmicro.com.tw/?feed=rss2", days=60)),
+    "bleeping": ("news", lambda a: feed("BleepingComputer", "https://www.bleepingcomputer.com/feed/")),
+    "thn": ("news", lambda a: feed("The Hacker News", "https://feeds.feedburner.com/TheHackersNews")),
+    "csn": ("news", lambda a: feed("Cybersecurity News", "https://cybersecuritynews.com/feed/")),
+    "isec": ("news", informationsecurity),
+    "technews": ("news", technews),
+    # AI
+    "owasp_genai": ("news", lambda a: feed("OWASP GenAI", "https://genai.owasp.org/feed/", days=120)),
+    "openai": ("news", lambda a: feed("OpenAI", "https://openai.com/news/rss.xml")),
+    "deepmind": ("news", lambda a: feed("Google DeepMind", "https://deepmind.google/blog/rss.xml")),
+    "googleai": ("news", lambda a: feed("Google AI", "https://blog.google/technology/ai/rss/")),
+    "huggingface": ("news", lambda a: feed("Hugging Face", "https://huggingface.co/blog/feed.xml")),
+    "mittr": ("news", lambda a: feed("MIT Technology Review", "https://www.technologyreview.com/topic/artificial-intelligence/feed")),
+    "nist": ("news", lambda a: feed("NIST", "https://www.nist.gov/news-events/news/rss.xml", re.compile(rules.SEC_EN.pattern + "|" + rules.AI.pattern, re.I), days=60)),
 }
 
 

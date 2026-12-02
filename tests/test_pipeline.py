@@ -70,6 +70,16 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
         self.assertFalse(os.path.exists(os.path.join(d, "data", "news")))
 
+    def test_long_url_kept_but_long_title_dropped(self):
+        d = sandbox()
+        long_url = "https://a.example/" + "x" * 400
+        put(d, [{"kind": "news", "id": long_url, "date": "2026-12-01", "source": "s", "title": "標題", "url": long_url},
+                {"kind": "news", "id": "u2", "date": "2026-12-01", "source": "s", "title": "標", "url": "https://a/" + "y" * 700}])
+        run(d, "export.py", "incoming")
+        out = read(os.path.join(d, "data", "news", "2026-12.jsonl"))
+        self.assertIn("x" * 400, out)
+        self.assertNotIn("y" * 700, out)
+
     def test_check_rejects_body(self):
         d = tempfile.mkdtemp()
         os.mkdir(os.path.join(d, "news"))
@@ -180,6 +190,54 @@ class Pipeline(unittest.TestCase):
         s = json.loads(read(os.path.join(d, "data", "status.json")))["cna"]
         self.assertEqual((s["ok"], s["last_ok"], s["error"]), (False, "2026-12-01 07:00", "URLError"))
         self.assertIn("資安", read(os.path.join(d, "data", "news", "2026-12.jsonl")))
+
+    def feed_from(self, name, **kw):
+        real = collect.get
+        with open(os.path.join(ROOT, "tests", "fixtures", name), encoding="utf-8") as f:
+            text = f.read()
+        collect.get = lambda *a, **k: text
+        try:
+            return collect.feed("S", "https://x/", days=3650, **kw)
+        finally:
+            collect.get = real
+
+    def test_feed_formats_and_taipei_dates(self):
+        # 各站日期寫法不同：兩位數年份、CDATA 標題、無「:」時區、Atom；日期要換算成臺北日
+        rows, n = self.feed_from("cisa.xml")
+        self.assertEqual((n, rows[0]["date"]), (3, "2026-12-01"))
+        rows, _ = self.feed_from("twcert.xml")
+        self.assertIn("｜", rows[0]["title"])
+        self.assertNotIn("CDATA", rows[0]["title"])
+        rows, _ = self.feed_from("crowdstrike.xml")
+        self.assertEqual(rows[0]["date"], "2026-12-01")  # Dec 01 00:00 -0600 = 臺北 12/01 14:00
+        rows, _ = self.feed_from("mitre_atom.xml")
+        self.assertEqual(rows[0]["url"], "https://github.com/mitre-attack/attack-stix-data/releases/tag/v20.1")
+        self.assertEqual(rows[0]["title"], "ATT&CK version 20.1")
+        rows, _ = self.feed_from("thn.xml")
+        self.assertTrue(all(r["url"].startswith("https://") for r in rows))
+
+    def test_feed_date_crosses_midnight_in_taipei(self):
+        self.assertEqual(collect.feed_date("Tue, 01 Dec 2026 22:20:26 +0530"), "2026-12-02")
+        self.assertEqual(collect.feed_date("2026-12-01T20:00:00Z"), "2026-12-02")
+        self.assertEqual(collect.feed_date("Tue, 01 Dec 26 12:00:00 +0000"), "2026-12-01")
+        self.assertEqual(collect.feed_date("Dec 01, 2026 20:00:00-0600"), "2026-12-02")
+        self.assertEqual(collect.feed_date("not a date"), "")
+
+    def test_feed_window_filter_and_format_change(self):
+        rows, n = self.feed_from("cisa.xml", keep=rules.SEC)
+        self.assertEqual(len(rows), 0)  # keep 沒命中就不留，但 parsed 仍算 3
+        real = collect.get
+        try:
+            collect.get = lambda *a, **k: open(os.path.join(ROOT, "tests", "fixtures", "cisa.xml"), encoding="utf-8").read()
+            self.assertEqual(collect.feed("S", "u", days=0)[0], [])  # 早於今天的不留（fixture 都是 12/01 以前，之後只會更舊）
+            collect.get = lambda *a, **k: "<rss><item><name>x</name></item><item><name>y</name></item></rss>"
+            with self.assertRaises(ValueError):
+                collect.feed("S", "u")
+            collect.get = lambda *a, **k: "<html>not a feed</html>"
+            with self.assertRaises(ValueError):
+                collect.feed("S", "u")
+        finally:
+            collect.get = real
 
 
 if __name__ == "__main__":

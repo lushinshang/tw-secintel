@@ -18,7 +18,20 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 TPE = ZoneInfo("Asia/Taipei")
 NAMES = {"mops_sii": "重大訊息（上市）", "mops_otc": "重大訊息（上櫃）", "acs": "資安署月報", "acs_stats": "資安署通報統計",
          "nics": "資安院週報", "tacert": "TACERT", "fsc": "金管會裁罰 RSS", "kev": "CISA KEV", "cna": "中央社",
-         "udn": "聯合新聞網", "tvbs": "TVBS", "nownews": "NOWnews", "ithome": "iThome", "ltn": "自由時報"}
+         "udn": "聯合新聞網", "tvbs": "TVBS", "nownews": "NOWnews", "ithome": "iThome", "ltn": "自由時報",
+         "cisa": "CISA 公告", "twcert": "TWCERT/CC 漏洞通告", "mitre": "MITRE ATT&CK 版本", "unit42": "Unit 42", "talos": "Cisco Talos",
+         "crowdstrike": "CrowdStrike", "trendtw": "趨勢科技部落格", "bleeping": "BleepingComputer", "thn": "The Hacker News",
+         "csn": "Cybersecurity News", "isec": "資安人", "technews": "科技新報", "owasp_genai": "OWASP GenAI", "openai": "OpenAI",
+         "deepmind": "Google DeepMind", "googleai": "Google AI", "huggingface": "Hugging Face", "mittr": "MIT Technology Review",
+         "nist": "NIST"}
+TWCERT = "TWCERT/CC 漏洞通告"  # 漏洞警示頁與 KEV 並列
+# 國際來源（供前端「臺灣／國際」切換）
+INTL = {"Unit 42", "Cisco Talos", "CrowdStrike", "BleepingComputer", "The Hacker News", "Cybersecurity News", "OWASP GenAI",
+        "OpenAI", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review", "NIST"}
+# 整站都談資安／AI 的來源：不再逐則比對關鍵字（英文標題也不適用中文關鍵字）
+SEC_SITES = {"Unit 42", "Cisco Talos", "CrowdStrike", "趨勢科技", "BleepingComputer", "The Hacker News", "Cybersecurity News",
+             "資安人", "OWASP GenAI"}
+AI_SITES = {"OWASP GenAI", "OpenAI", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review"}
 
 
 def load(data, kind, since=""):
@@ -92,14 +105,18 @@ def main():
     for r in load(a.data, "news", ago(14)):
         if r["date"] > today.isoformat():
             continue
-        news.append({"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "sec": bool(rules.SEC.search(r["title"])),
-                     "v": [n for n, rx in aliases if rx.search(r["title"])], "n": r.get("seen", "")})
+        t, src = r["title"], r["source"]
+        sec = src in SEC_SITES or bool(rules.SEC.search(t) or (src in INTL and rules.SEC_EN.search(t)))
+        news.append({"d": r["date"], "s": src, "t": t, "u": r["url"], "sec": sec, "ai": src in AI_SITES or bool(rules.AI.search(t)),
+                     "intl": src in INTL, "v": [n for n, rx in aliases if rx.search(r["title"])], "n": r.get("seen", "")})
+    official = load(a.data, "official", ago(90))
     data = {
         "built": now.strftime("%Y-%m-%d %H:%M"),
         "repo": a.repo,
         "mops": [{"d": r["date"], "o": r["org"], "c": r["code"], "t": r["title"], "u": r["url"], "w": r.get("terms", []),
                   "a": r.get("tier") == "A", "link": "mopsov" in r["url"], "n": r.get("seen", "")} for r in load(a.data, "mops")],
-        "official": [{"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "n": r.get("seen", "")} for r in load(a.data, "official", ago(90))],
+        "official": [{"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "n": r.get("seen", "")} for r in official if r["source"] != TWCERT],
+        "tw": [{"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "n": r.get("seen", "")} for r in official if r["source"] == TWCERT],
         "news": news,
         "kev": [{"d": r["date"], "s": r["vendor"], "p": r["product"], "t": r["title"], "u": r["url"], "c": r["id"],
                  "r": r.get("ransomware", False), "w": r["vendor"] in vendors, "n": r.get("seen", "")} for r in load(a.data, "kev", ago(90))],
@@ -120,7 +137,7 @@ def main():
     shutil.rmtree(os.path.join(a.out, "data"), ignore_errors=True)
     if os.path.isdir(a.data):
         shutil.copytree(a.data, os.path.join(a.out, "data"))
-    print(" ".join(f"{k}={len(data[k])}" for k in ("mops", "official", "news", "kev", "stats", "status")))
+    print(" ".join(f"{k}={len(data[k])}" for k in ("mops", "official", "tw", "news", "kev", "stats", "status")))
 
 
 if __name__ == "__main__":

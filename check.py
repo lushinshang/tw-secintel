@@ -12,6 +12,7 @@ from export import DATA, DATE, FIELDS
 from rules import LEAK
 
 MAX_LEN = 300
+MAX_URL = 600  # 網址（也是 id）可以比標題長
 STATUS_FIELDS = {"ok", "at", "last_ok", "parsed", "kept", "error", "seconds", "low", "usual"}
 
 
@@ -51,8 +52,9 @@ def check(root):
                         errors.append(f"{where}: 缺必要欄位")
                     for k, v in r.items():
                         values = v if isinstance(v, list) else [v]
-                        if any(isinstance(x, str) and len(x) > MAX_LEN for x in values):
-                            errors.append(f"{where}: 欄位 {k} 超過 {MAX_LEN} 字")
+                        limit = MAX_URL if k in ("id", "url") else MAX_LEN
+                        if any(isinstance(x, str) and len(x) > limit for x in values):
+                            errors.append(f"{where}: 欄位 {k} 超過 {limit} 字")
                     if not DATE.fullmatch(str(r.get("date", ""))):
                         errors.append(f"{where}: 日期格式不符")
                     if not str(r.get("url", "")).startswith(("https://", "http://")):

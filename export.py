@@ -71,9 +71,9 @@ def merge(incoming):
             row = {k: r[k] for k in FIELDS[kind] if k in r}
             row["title"] = " ".join(row["title"].split())[:300]
             # 日期會拿來組檔名、網址會放進頁面：外部來源給的值，格式不符就丟掉
-            values = [x for v in row.values() for x in (v if isinstance(v, list) else [v])]
+            values = [x for k, v in row.items() if k not in ("id", "url") for x in (v if isinstance(v, list) else [v])]
             if (not DATE.fullmatch(str(row["date"])) or not str(row["url"]).startswith(("https://", "http://"))
-                    or any(isinstance(x, str) and len(x) > 300 for x in values)
+                    or any(isinstance(x, str) and len(x) > 300 for x in values) or len(str(row["url"])) > 600
                     or rules.LEAK.search(json.dumps(row, ensure_ascii=False))):
                 print(f"[warn] 丟掉格式不符的一筆：{r['source']} date={str(row['date'])[:20]!r}")
                 continue

@@ -8,6 +8,16 @@ IT = re.compile(
     r"勒索|釣魚|惡意|病毒|木馬|漏洞|DDoS|加密貨幣|區塊鏈|詐騙(簡訊|網站|App|信)|粉專|臉書|社群帳號", re.I)
 # 「資安關鍵字」分頁
 SEC = re.compile(r"資安|資通安全|資訊安全|駭|個資|詐騙|釣魚|惡意|勒索|外洩|木馬|後門|漏洞|網攻|網路攻擊|DDoS|CVE-", re.I)
+# AI 主題（列不列、標哪個主題的依據；不研判內容）。AI 兩字前後不能是英文字母，避免 Gmail、said 之類誤判
+_AI_EN = ["AI", "AGI", "LLM", "ChatGPT", "OpenAI", "Anthropic", "Claude", "Gemini", "Copilot", "DeepSeek", "Grok", "Llama",
+          "Mistral", "Qwen", "Perplexity", "Midjourney", "Sora", "Stable Diffusion", "RAG", "agentic", "MCP", "prompt injection",
+          "jailbreak", "fine-tun(?:e|ed|ing)", "NVIDIA", "Deepfakes?", "generative", "machine learning", "artificial intelligence",
+          "neural networks?", "large language models?"]
+AI = re.compile(
+    r"人工智慧|生成式|大型語言模型|大模型|語言模型|多模態|神經網路|機器學習|深度學習|深偽|AI 代理|代理式|提示詞|越獄|微調|輝達|算力|"
+    r"(?<![A-Za-z])(?:" + "|".join(_AI_EN) + r")s?(?![A-Za-z])", re.I)
+# 英文來源（NIST 這類綜合來源）用的資安用語
+SEC_EN = re.compile(r"cyber|security|vulnerab|exploit|malware|ransomware|breach|phishing|hack|CVE-|zero-day|threat|attack", re.I)
 # 金管會裁罰：內文要提到資訊或個資
 FSC_BODY = re.compile(
     r"資安|資通安全|資訊安全|資訊系統|資訊作業|個資|個人資料|駭|盜刷|盜用|盜領|"
