@@ -9,6 +9,7 @@ import argparse
 import csv
 import datetime as dt
 import email.utils
+import gzip
 import html
 import io
 import json
@@ -30,6 +31,13 @@ TPE = ZoneInfo("Asia/Taipei")
 _last = [0.0]
 
 
+def decode(raw):
+    """有些站（deepmind.google）不管我們有沒有要求都回 gzip；不解壓會讀到亂碼。"""
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    return raw.decode("utf-8-sig", "replace")
+
+
 def get(url, data=None, headers=None, tries=2):
     """失敗一律丟例外，由 main 記到該來源的狀態。"""
     for i in range(tries):
@@ -40,7 +48,7 @@ def get(url, data=None, headers=None, tries=2):
         try:
             req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, **(headers or {})})
             with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-                return r.read().decode("utf-8-sig", "replace")
+                return decode(r.read())
         except urllib.error.HTTPError as e:
             if i == tries - 1 or e.code not in (429, 500, 502, 503, 504):
                 raise

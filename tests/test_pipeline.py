@@ -1,4 +1,5 @@
 import datetime as dt
+import gzip
 import json
 import os
 import shutil
@@ -215,6 +216,10 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(rows[0]["title"], "ATT&CK version 20.1")
         rows, _ = self.feed_from("thn.xml")
         self.assertTrue(all(r["url"].startswith("https://") for r in rows))
+
+    def test_gzip_body_is_decoded_even_if_not_requested(self):
+        self.assertEqual(collect.decode(gzip.compress("<item>中文</item>".encode())), "<item>中文</item>")
+        self.assertEqual(collect.decode("\ufeff<a>x</a>".encode()), "<a>x</a>")
 
     def test_feed_date_crosses_midnight_in_taipei(self):
         self.assertEqual(collect.feed_date("Tue, 01 Dec 2026 22:20:26 +0530"), "2026-12-02")
