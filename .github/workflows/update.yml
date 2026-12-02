@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['build.py', 'rules.py', 'templates/**', '.github/workflows/update.yml']
+    paths: ['build.py', 'collect.py', 'rules.py', 'templates/**', '.github/workflows/update.yml']
 permissions:
   contents: read
 concurrency:
