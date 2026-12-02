@@ -34,6 +34,12 @@ SEC_SITES = {"Unit 42", "Cisco Talos", "CrowdStrike", "趨勢科技", "BleepingC
 AI_SITES = {"科技新報 AI", "OWASP GenAI", "OpenAI", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review"}
 
 
+def news_flags(src, title):
+    """新聞標題屬資安、AI 與否（主頁與敘事頁共用同一套規則）。"""
+    sec = src in SEC_SITES or bool(rules.SEC.search(title) or (src in INTL and rules.SEC_EN.search(title)))
+    return sec, src in AI_SITES or bool(rules.AI.search(title))
+
+
 def load(data, kind, since=""):
     rows = []
     for path in sorted(glob.glob(os.path.join(data, kind, "*.jsonl"))):
@@ -90,6 +96,68 @@ def monthly(rows, today, count=24):
     return [[x, sum(r["date"].startswith(x) for r in rows)] for x in months]
 
 
+STORY_FOLD = {"iThome 資安": "iThome", "科技新報 AI": "科技新報"}
+NVD = "https://nvd.nist.gov/vuln/detail/"
+TOP_VENDORS = 12
+
+
+def story(data, today):
+    """敘事頁用的聚合資料。每個數字都從 data/ 直接計算；只有計數，不做任何判斷。"""
+    kev = sorted(load(data, "kev"), key=lambda r: (r["date"], r["id"]))
+    vendors = [v for v, _ in sorted(__import__("collections").Counter(r["vendor"] for r in kev).items(), key=lambda x: (-x[1], x[0]))]
+    vi = {v: i for i, v in enumerate(vendors)}
+    kev_rows = [[r["date"], vi[r["vendor"]], r["product"], r["title"], r["id"], int(bool(r.get("ransomware")))] for r in kev]
+    mops = load(data, "mops")
+    stats = sorted(([r["id"], r["count"]] for r in load(data, "stats")))
+    days = {}
+    for r in load(data, "news"):
+        if r["date"] > today.isoformat():
+            continue
+        sec, ai = news_flags(r["source"], r["title"])
+        if sec or ai:
+            d = days.setdefault(r["date"], [0, 0, 0])  # 僅資安、僅 AI、兩者
+            d[2 if sec and ai else (0 if sec else 1)] += 1
+    news_days = [[d, *v] for d, v in sorted(days.items())]
+    counts = {}
+    for kind in ("news", "official", "kev", "mops"):
+        for r in load(data, kind):
+            if r["date"] > today.isoformat():
+                continue
+            name = STORY_FOLD.get(r["source"], r["source"])
+            counts[name] = counts.get(name, 0) + 1
+    sources = [[n, "國際" if n in INTL or n in ("CISA", "CISA KEV") else "臺灣", c] for n, c in sorted(counts.items(), key=lambda x: (-x[1], x[0]))]
+    starts = {}
+    for r in load(data, "news"):
+        if r["date"] <= today.isoformat():
+            n = STORY_FOLD.get(r["source"], r["source"])
+            starts[n] = min(starts.get(n, r["date"]), r["date"])
+    first = kev[0]["date"] if kev else ""
+    vc = [sum(1 for r in kev if r["vendor"] == v) for v in vendors]
+    mops_m = monthly_all(mops)
+    facts = {
+        "n": len(kev), "first": first, "last": kev[-1]["date"] if kev else "",
+        "firstDay": sum(1 for r in kev if r["date"] == first),
+        "monthsAfter": len({r["date"][:7] for r in kev if r["date"] != first}),
+        "ransom": sum(1 for r in kev if r.get("ransomware")),
+        "top": TOP_VENDORS, "topShare": sum(vc[:TOP_VENDORS]), "vendorCount": vc[:2],
+        "mopsTotal": len(mops), "newsSec": sum(r[1] + r[3] for r in news_days), "newsAi": sum(r[2] + r[3] for r in news_days),
+        "newsBoth": sum(r[3] for r in news_days), "srcN": len(sources), "srcTw": sum(s[1] == "臺灣" for s in sources),
+        "srcIntl": sum(s[1] == "國際" for s in sources), "srcTotal": sum(s[2] for s in sources),
+        "newsStartFirst": min(starts.values()) if starts else "", "newsStartLast": max(starts.values()) if starts else "",
+    }
+    return {"built": today.isoformat(), "nvd": NVD, "vendors": vendors, "kev": kev_rows, "facts": facts,
+            "mops": mops_m, "stats": stats, "news": news_days, "sources": sources,
+            "starts": sorted(starts.items(), key=lambda x: (x[1], x[0]))}
+
+
+def monthly_all(rows):
+    """每月筆數（只列有資料的月份，依時間排序）。"""
+    out = {}
+    for r in rows:
+        out[r["date"][:7]] = out.get(r["date"][:7], 0) + 1
+    return sorted(out.items())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.join(ROOT, "data"))
@@ -106,8 +174,8 @@ def main():
         if r["date"] > today.isoformat():
             continue
         t, src = r["title"], r["source"]
-        sec = src in SEC_SITES or bool(rules.SEC.search(t) or (src in INTL and rules.SEC_EN.search(t)))
-        news.append({"d": r["date"], "s": src, "t": t, "u": r["url"], "sec": sec, "ai": src in AI_SITES or bool(rules.AI.search(t)),
+        sec, ai = news_flags(src, t)
+        news.append({"d": r["date"], "s": src, "t": t, "u": r["url"], "sec": sec, "ai": ai,
                      "intl": src in INTL, "v": [n for n, rx in aliases if rx.search(r["title"])], "n": r.get("seen", "")})
     official = load(a.data, "official", ago(90))
     data = {
@@ -133,6 +201,13 @@ def main():
             text = f.read().replace("/*STYLE*/", style).replace("/*DATA*/null", blob if page == "index.html" else json.dumps({"repo": a.repo}))
         with open(os.path.join(a.out, page), "w", encoding="utf-8") as f:
             f.write(text)
+    with open(os.path.join(ROOT, "templates", "index2.html"), encoding="utf-8") as f:
+        page2 = f.read().replace("/*DATA*/null", json.dumps(story(a.data, today), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
+    with open(os.path.join(a.out, "index2.html"), "w", encoding="utf-8") as f:
+        f.write(page2)
+    shutil.rmtree(os.path.join(a.out, "fonts"), ignore_errors=True)
+    if os.path.isdir(os.path.join(ROOT, "templates", "fonts")):
+        shutil.copytree(os.path.join(ROOT, "templates", "fonts"), os.path.join(a.out, "fonts"))
     # 歷史查詢頁依月份讀取
     shutil.rmtree(os.path.join(a.out, "data"), ignore_errors=True)
     if os.path.isdir(a.data):

@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>已知遭利用的漏洞</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="CISA 已知遭利用漏洞清單、臺灣重大訊息與資安、AI 新聞量的資料敘事。只呈現公開資料的數量與來源。">
+<script>try { var t = localStorage.getItem('theme'); document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
+<style>
+@font-face{font-family:"Display";src:url(fonts/display.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{--paper:#e9eee9;--ink:#101c26;--mute:#4d5d68;--grid:#c3cdc6;--sec:#1447c7;--ai:#b86a00;--dim:.2;
+  --disp:"Display","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --body:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:light}
+:root[data-theme=dark]{--paper:#0e1a22;--ink:#e4ece6;--mute:#9fb0b8;--grid:#25363f;--sec:#5f8dff;--ai:#cf8f1f;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 var(--body)}
+a{color:var(--ink);text-underline-offset:3px;text-decoration-thickness:1px;overflow-wrap:anywhere}
+a:hover{color:var(--sec)}
+button,summary{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--sec);outline-offset:3px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.d{font-family:var(--disp);font-weight:900;letter-spacing:-.02em;line-height:1.12;margin:0}
+.mute{color:var(--mute)}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--paper);padding:6px 10px;z-index:20}
+
+header.site{position:fixed;inset:0 0 auto 0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;pointer-events:none}
+header.site>*{pointer-events:auto}
+header.site a{font-size:14px;text-decoration:none;color:var(--ink);background:color-mix(in srgb,var(--paper) 82%,transparent);padding:2px 8px;border-radius:4px}
+header.site button{font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--paper) 82%,transparent);padding:2px 10px;border-radius:4px;border:1px solid var(--grid)}
+
+.stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 32px;max-width:1280px;margin:0 auto;padding:0 20px}
+.steps{padding-top:0}
+.step{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:72px 0;max-width:34em}
+.step:first-child{min-height:100svh}
+.step h1,.step h2{font-size:clamp(32px,4.4vw,58px);text-wrap:balance}
+.step p{margin:18px 0 0}
+.lede{font-size:18px}
+.cue{margin-top:28px;font-size:13px;color:var(--mute)}
+.plot{position:sticky;top:0;height:100svh;padding:64px 0 24px;display:flex;flex-direction:column}
+.plot canvas{flex:1;width:100%;min-height:0;display:block;touch-action:pan-y;cursor:crosshair}
+#cap{min-height:3.6em;font-size:13px;line-height:1.5;margin:8px 0 0}
+#cap b{font-weight:600}
+.key{font-size:12px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+.key i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ink);margin-right:5px;vertical-align:baseline}
+.key i.ring{background:none;border:1.5px solid var(--sec)}
+
+.sec{max-width:1280px;margin:0 auto;padding:96px 20px 24px}
+.sec>h2{font-size:clamp(30px,4.6vw,52px);max-width:14em}
+.sec>p{max-width:36em;margin:16px 0 0}
+.fig{margin:28px 0 0}
+.fig h3{font-size:14px;font-weight:600;margin:0 0 4px}
+.fig svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--mute);font:11px var(--mono)}
+svg .ax{stroke:var(--grid);stroke-width:1}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;font-size:13px;margin-top:8px;width:100%;max-width:560px}
+th,td{text-align:left;padding:3px 10px 3px 0;border-bottom:1px solid var(--grid);font-weight:400}
+td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tbl{max-height:260px;overflow:auto}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.src{display:grid;grid-template-columns:minmax(0,12em) 1fr 4.5em;gap:2px 12px;align-items:center;max-width:720px;font-size:14px}
+.src span.b{height:8px;background:var(--ink);opacity:.85;border-radius:1px}
+.src .g{grid-column:1/-1;margin-top:18px;font-size:13px;color:var(--mute)}
+.go{display:inline-block;margin-top:24px;padding:10px 22px;background:var(--ink);color:var(--paper);text-decoration:none;border-radius:4px;font-weight:600}
+.go:hover{color:var(--paper);background:var(--sec)}
+footer{max-width:1280px;margin:0 auto;padding:72px 20px 56px;font-size:13px;color:var(--mute)}
+footer p{max-width:44em;margin:6px 0}
+
+@media (max-width:900px){
+  .stage{grid-template-columns:1fr;padding:0 20px}
+  .plot{order:-1;height:56svh;padding:48px 0 0}
+  .plot{position:sticky;background:linear-gradient(var(--paper) 92%,transparent);z-index:2}
+  .step{min-height:78svh;max-width:none;padding:36px 0;justify-content:flex-start}
+  .step:first-child{min-height:60svh}
+  .src{grid-template-columns:minmax(0,9em) 1fr 3.8em}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#after">跳到圖表之後的章節</a>
+<header class="site"><a href="index.html">資訊資安情資彙整</a><button type="button" id="theme" aria-label="切換淺色與深色"></button></header>
+<main>
+<div class="stage">
+  <div class="steps">
+    <section class="step" data-state="time" id="s0">
+      <h1 class="d">已知遭利用的漏洞</h1>
+      <p class="lede" id="lede"></p>
+      <p class="cue">往下捲動，同一批點會換成不同的排列。</p>
+    </section>
+    <section class="step" data-state="time" id="s1">
+      <h2 class="d">清單的起點</h2>
+      <p id="t1"></p>
+    </section>
+    <section class="step" data-state="ransom" id="s2">
+      <h2 class="d">勒索軟體</h2>
+      <p id="t2"></p>
+    </section>
+    <section class="step" data-state="vendor" id="s3">
+      <h2 class="d">廠商</h2>
+      <p id="t3"></p>
+    </section>
+  </div>
+  <div class="plot">
+    <canvas id="cv" tabindex="0" role="group" aria-roledescription="點陣圖" aria-label="CISA KEV 清單每一筆漏洞的點陣圖。方向鍵可逐筆移動，下方文字會唸出目前這一筆。"></canvas>
+    <p id="cap" class="mono"><span id="capt" aria-live="polite">點一下或移到點上，或聚焦後用方向鍵，看每一筆的內容。</span> <a id="capl" hidden target="_blank" rel="noopener noreferrer">原始連結</a></p>
+    <div class="key"><span><i></i>一筆漏洞</span><span id="keyring" hidden><i class="ring"></i>CISA 標示已知被勒索軟體利用</span></div>
+  </div>
+</div>
+
+<section class="sec" id="after">
+  <h2 class="d">臺灣</h2>
+  <p id="t4"></p>
+  <div class="fig"><h3 id="h4a"></h3><svg id="c4a" role="img" aria-labelledby="h4a"></svg><details><summary>看資料表</summary><div class="tbl" id="d4a"></div></details></div>
+  <div class="fig"><h3 id="h4b"></h3><svg id="c4b" role="img" aria-labelledby="h4b"></svg><details><summary>看資料表</summary><div class="tbl" id="d4b"></div></details></div>
+</section>
+
+<section class="sec">
+  <h2 class="d">資安與 AI</h2>
+  <p id="t5"></p>
+  <div class="fig"><h3 id="h5"></h3>
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--sec)"></i>標題屬資安</span><span><i style="background:var(--ai)"></i>標題屬 AI</span><span><i style="background:repeating-linear-gradient(135deg,var(--sec) 0 3px,var(--ai) 3px 6px)"></i>兩者都是</span></div>
+    <svg id="c5" role="img" aria-labelledby="h5"></svg><details><summary>看資料表</summary><div class="tbl" id="d5"></div></details>
+    <details><summary>看各來源開始收錄的日期</summary><div class="tbl" id="d5b"></div></details></div>
+</section>
+
+<section class="sec">
+  <h2 class="d">來源</h2>
+  <p id="t6"></p>
+  <div class="src" id="src"></div>
+</section>
+
+<section class="sec">
+  <h2 class="d">查資料</h2>
+  <p>這一頁只看數量。要找某一則公告、某個廠商或某天的內容，請到彙整頁，每一則都附原始連結。</p>
+  <a class="go" href="index.html">前往情資彙整</a>
+</section>
+</main>
+<footer>
+  <p>整理公開資訊並附原始連結，只呈現數量與來源，不研判是否為資安事件。KEV 的「已知被勒索軟體利用」標示由 CISA 提供。</p>
+  <p id="built" class="mono"></p>
+</footer>
+
+<script>
+const S = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-US');
+const NS = 'http://www.w3.org/2000/svg';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- 主題 ---------- */
+const themeBtn = $('theme');
+const paintTheme = () => { themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '淺色' : '深色'; };
+themeBtn.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch (e) {}
+  paintTheme(); draw(); renderCharts();
+};
+paintTheme();
+
+/* ---------- 由資料算出的數字 ---------- */
+const K = S.kev, F = S.facts;                    // K: [date, vendorIdx, product, title, id, ransom]；數字都由 build.py 從 data/ 算好
+const N = K.length, first = F.first, TOP = F.top;
+const ymd = d => `${d.slice(0, 4)} 年 ${+d.slice(5, 7)} 月`;
+
+$('lede').textContent = `CISA 的已知遭利用漏洞清單（KEV）自 ${ymd(first)}起，到 ${F.last} 共 ${fmt(F.n)} 筆。每個點是一筆，依列入清單的月份排列。`;
+$('t1').textContent = `清單在 ${first} 建立，當天一次列入 ${fmt(F.firstDay)} 筆，是圖左邊最寬的一塊，不是那個月突然多了這麼多。其餘 ${fmt(F.n - F.firstDay)} 筆分佈在 ${F.monthsAfter} 個有紀錄的月份。`;
+$('t2').textContent = `其中 ${fmt(F.ransom)} 筆（${(F.ransom / F.n * 100).toFixed(1)}%）被 CISA 標示為「已知被勒索軟體活動利用」，以空心圈標出。標示由 CISA 提供，這裡只照列。`;
+$('t3').textContent = `依廠商分組，前 ${TOP} 名共 ${fmt(F.topShare)} 筆（${(F.topShare / F.n * 100).toFixed(1)}%）。最多的是 ${S.vendors[0]}（${fmt(F.vendorCount[0])} 筆）與 ${S.vendors[1]}（${fmt(F.vendorCount[1])} 筆）。筆數是 CISA 收錄的數量，不代表產品安全與否。`;
+$('built').textContent = `資料整理至 ${S.built}`;
+
+/* ---------- 點陣 ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1, state = 'time', sel = -1;
+const px = new Float32Array(N), py = new Float32Array(N);     // 目前位置
+const fx = new Float32Array(N), fy = new Float32Array(N);     // 起點
+const tx = {}, ty = {}, orders = {}, labels = {};             // 各排列的終點
+let t0 = 0, dur = 0, anim = false;
+
+function pack(bins, w, h, transpose, gap) {
+  // 回傳 {d, pos:[[x,y]...依 bins 順序]}；二分搜最大的點徑
+  const need = d => {
+    const lines = Math.max(1, Math.floor((transpose ? w : h) / d));
+    let units = 0;
+    bins.forEach((b, i) => { units += Math.ceil(b.length / lines) + (i ? gap : 0); });
+    return {lines, units, ok: units * d <= (transpose ? h : w)};
+  };
+  let lo = 1.5, hi = 24;
+  for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2; need(m).ok ? lo = m : hi = m; }
+  const d = lo, {lines} = need(d);
+  const out = []; let u = 0;
+  bins.forEach((b, i) => {
+    if (i) u += gap;
+    const rec = {start: u * d, items: []};
+    b.forEach((idx, k) => {
+      const col = Math.floor(k / lines), line = k % lines;
+      rec.items.push([idx, col, line]);
+    });
+    u += Math.ceil(b.length / lines);
+    rec.end = u * d; out.push(rec);
+  });
+  return {d, lines, bins: out};
+}
+
+function layout() {
+  const m = Math.max(0, Math.min(1, (W - 320) / 400));
+  const padL = 8, padR = 8, padT = 12, padB = 26;
+  /* 時間：每月一欄 */
+  const mk = []; const mi = {};
+  K.forEach((r, i) => { const k = r[0].slice(0, 7); if (!(k in mi)) { mi[k] = mk.length; mk.push([]); } mk[mi[k]].push(i); });
+  const mkeys = Object.keys(mi);
+  let p = pack(mk, W - padL - padR, H - padT - padB, false, 0.5);
+  tx.time = new Float32Array(N); ty.time = new Float32Array(N);
+  p.bins.forEach(b => b.items.forEach(([idx, col, line]) => {
+    tx.time[idx] = padL + b.start + (col + .5) * p.d; ty.time[idx] = H - padB - (line + .5) * p.d;
+  }));
+  tx.ransom = tx.time; ty.ransom = ty.time;
+  orders.time = orders.ransom = K.map((_, i) => i);
+  const ticks = []; let lastY = '';
+  p.bins.forEach((b, i) => { const y = mkeys[i].slice(0, 4); if (y !== lastY) { lastY = y; ticks.push([padL + b.start, y]); } });
+  labels.time = {d: p.d, ticks, base: H - padB + 16, big: [padL + p.bins[0].start, padL + p.bins[0].end]};
+  labels.ransom = labels.time;
+  /* 廠商：前 TOP 名＋其他，每組一列 */
+  const vall = []; for (let i = 0; i <= TOP; i++) vall.push([]);
+  K.forEach((r, i) => vall[Math.min(r[1], TOP)].push(i));
+  const vnames = vall.map((_, i) => i < TOP ? S.vendors[i] : '其他');
+  const vb = vall.filter(b => b.length), vlab = vnames.filter((_, i) => vall[i].length);   // 沒有資料的組不畫
+  const nameW = Math.round(96 + 44 * m);
+  const pv = pack(vb, W - padL - padR - nameW, H - padT - padB, true, 0.9);
+  tx.vendor = new Float32Array(N); ty.vendor = new Float32Array(N);
+  const ord = [];
+  const rowLabels = [];
+  pv.bins.forEach((b, bi) => {
+    b.items.forEach(([idx, col, line]) => {
+      tx.vendor[idx] = padL + nameW + (line + .5) * pv.d; ty.vendor[idx] = padT + b.start + (col + .5) * pv.d; ord.push(idx);
+    });
+    rowLabels.push([padT + (b.start + b.end) / 2, vlab[bi], vb[bi].length, padL, nameW]);
+  });
+  orders.vendor = ord;
+  labels.vendor = {d: pv.d, rows: rowLabels, gap: rowLabels.length > 1 ? Math.min(...rowLabels.slice(1).map((r, i) => r[0] - rowLabels[i][0])) : 12};
+}
+
+function size() {
+  const r = cv.getBoundingClientRect();
+  W = Math.max(200, Math.floor(r.width)); H = Math.max(160, Math.floor(r.height));
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  layout();
+}
+
+const ease = t => 1 - Math.pow(1 - t, 3);
+function goTo(next, intro) {
+  state = next;
+  $('keyring').hidden = next !== 'ransom';
+  for (let i = 0; i < N; i++) { fx[i] = px[i]; fy[i] = py[i]; }
+  t0 = performance.now(); dur = reduce ? 0 : (intro ? 1500 : 800); anim = true;
+  if (dur === 0) { snap(); } else requestAnimationFrame(tick);
+}
+function snap() { for (let i = 0; i < N; i++) { px[i] = tx[state][i]; py[i] = ty[state][i]; } anim = false; draw(); }
+function tick(now) {
+  if (!anim) return;
+  const t = (now - t0) / dur;
+  for (let i = 0; i < N; i++) {
+    const delay = (i / N) * 0.35, k = Math.min(1, Math.max(0, (t - delay) / 0.65));
+    const e = ease(k);
+    px[i] = fx[i] + (tx[state][i] - fx[i]) * e; py[i] = fy[i] + (ty[state][i] - fy[i]) * e;
+  }
+  draw();
+  if (t < 1) requestAnimationFrame(tick); else snap();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const ink = css('--ink'), mute = css('--mute'), grid = css('--grid'), sec = css('--sec');
+  const L = labels[state]; if (!L) return;
+  ctx.font = '11px ui-monospace, Menlo, monospace'; ctx.textBaseline = 'alphabetic';
+  if (state !== 'vendor') {
+    ctx.strokeStyle = grid; ctx.fillStyle = mute; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, L.base - 12.5); ctx.lineTo(W, L.base - 12.5); ctx.stroke();
+    let lastEnd = -1e9;
+    L.ticks.forEach(([x, y]) => {
+      const t = W < 600 ? y.slice(2) : y, w = ctx.measureText(t).width;
+      ctx.beginPath(); ctx.moveTo(x + .5, L.base - 12); ctx.lineTo(x + .5, L.base - 8); ctx.stroke();
+      if (x >= lastEnd + 4) { ctx.fillText(t, x, L.base); lastEnd = x + w; }
+    });
+    ctx.fillText(`${first} 初始清單 ${fmt(F.firstDay)} 筆`, Math.min(L.big[0], W - 150), 12);
+  } else {
+    ctx.textAlign = 'left'; ctx.font = `${Math.max(8, Math.min(11, L.gap - 1))}px ui-monospace, Menlo, monospace`;
+    L.rows.forEach(([y, name, n, x, nameW]) => {
+      const cnt = fmt(n), room = nameW - 10 - ctx.measureText(cnt).width - 6;
+      let t = name; while (t.length > 1 && ctx.measureText(t).width > room) t = t.slice(0, -1);
+      ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.fillText(t === name ? t : t + '…', x, y + 4);
+      ctx.textAlign = 'right'; ctx.fillStyle = mute; ctx.fillText(cnt, x + nameW - 10, y + 4);
+    });
+    ctx.textAlign = 'left';
+  }
+  const r = Math.max(.9, L.d * .42);
+  for (let i = 0; i < N; i++) {
+    const flag = K[i][5];
+    if (state === 'ransom') {
+      if (flag) { ctx.strokeStyle = sec; ctx.lineWidth = Math.max(1, r * .45); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(px[i], py[i], r * 1.15, 0, 6.2832); ctx.stroke(); }
+      else { ctx.fillStyle = ink; ctx.globalAlpha = .22; ctx.beginPath(); ctx.arc(px[i], py[i], r, 0, 6.2832); ctx.fill(); }
+    } else { ctx.fillStyle = ink; ctx.globalAlpha = .88; ctx.beginPath(); ctx.arc(px[i], py[i], r, 0, 6.2832); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  if (sel >= 0) { ctx.strokeStyle = sec; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px[sel], py[sel], Math.max(5, r * 2.4), 0, 6.2832); ctx.stroke(); }
+}
+
+function describe(i) {
+  const r = K[i];
+  $('capt').textContent = `${r[0]}　${S.vendors[r[1]]}　${r[4]}　${r[3]}${r[5] ? '（CISA 標示：已知被勒索軟體利用）' : ''}`;
+  const a = $('capl'); a.href = S.nvd + r[4]; a.hidden = false;
+}
+function nearest(x, y) {
+  let best = -1, bd = Math.pow(Math.max(8, labels[state].d * 1.6), 2);
+  for (let i = 0; i < N; i++) { const dx = px[i] - x, dy = py[i] - y, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = i; } }
+  return best;
+}
+const pick = e => { const r = cv.getBoundingClientRect(); const i = nearest(e.clientX - r.left, e.clientY - r.top); if (i !== sel && i >= 0) { sel = i; describe(i); if (!anim) draw(); } };
+cv.addEventListener('pointermove', pick); cv.addEventListener('pointerdown', pick);
+cv.addEventListener('keydown', e => {
+  const o = orders[state]; if (!o) return;
+  let p = sel < 0 ? -1 : o.indexOf(sel);
+  const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, PageDown: 20, PageUp: -20, Home: -1e9, End: 1e9}[e.key];
+  if (!step) return;
+  e.preventDefault();
+  p = Math.max(0, Math.min(o.length - 1, p + step)); sel = o[p]; describe(sel); if (!anim) draw();
+});
+
+/* ---------- 章節切換 ---------- */
+const steps = [...document.querySelectorAll('.step')];
+let cur = '', ticking = false;
+function updateStep() {   // 取標題已越過觀察線的最後一個章節；用捲動位置判斷，跳著捲（錨點、End 鍵）也不會停在舊排列
+  ticking = false;
+  const line = innerHeight * (matchMedia('(max-width: 900px)').matches ? .72 : .5);  // 手機上圖固定在上半部，文字在下半部
+  let st = steps[0].dataset.state;
+  steps.forEach(s => { if (s.firstElementChild.getBoundingClientRect().top <= line) st = s.dataset.state; });
+  if (st !== cur) { const intro = !cur; cur = st; goTo(cur, intro); }
+}
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(updateStep); } }, {passive: true});
+
+/* ---------- 圖表 ---------- */
+function svgEl(tag, attrs, text) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; }
+function table(el, head, rows) {
+  el.textContent = '';
+  const t = document.createElement('table'), tr = document.createElement('tr');
+  head.forEach(h => { const th = document.createElement('th'); th.textContent = h; tr.append(th); }); t.append(tr);
+  rows.forEach(r => { const row = document.createElement('tr'); r.forEach((c, i) => { const td = document.createElement('td'); if (i) td.className = 'n'; td.textContent = typeof c === 'number' ? fmt(c) : c; row.append(td); }); t.append(row); });
+  el.append(t);
+}
+function monthRange(a, b) { const out = []; let [y, m] = a.split('-').map(Number); const [y2, m2] = b.split('-').map(Number); while (y < y2 || (y === y2 && m <= m2)) { out.push(`${y}-${String(m).padStart(2, '0')}`); m++; if (m > 12) { m = 1; y++; } } return out; }
+function dayRange(a, b) { const out = []; const d = new Date(a + 'T00:00:00Z'), e = new Date(b + 'T00:00:00Z'); for (; d <= e; d.setUTCDate(d.getUTCDate() + 1)) out.push(d.toISOString().slice(0, 10)); return out; }
+
+function bars(svg, labelsArr, series, colors, tickEvery, fmtTick) {
+  // series: 每個堆疊層的陣列；colors：每層的填色（可為 pattern id）
+  const w = 1000, h = 190, pl = 30, pb = 22, pt = 8;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.textContent = '';
+  const n = labelsArr.length, tot = labelsArr.map((_, i) => series.reduce((a, s) => a + s[i], 0));
+  const max = Math.max(1, ...tot), bw = (w - pl) / n;
+  const ys = v => pt + (h - pt - pb) * (1 - v / max);
+  [0, .5, 1].forEach(f => { const y = ys(max * f); svg.append(svgEl('line', {x1: pl, x2: w, y1: y, y2: y, class: 'ax'}), svgEl('text', {x: 0, y: y + 4}, String(Math.round(max * f)))); });
+  labelsArr.forEach((lab, i) => {
+    let acc = 0;
+    series.forEach((s, k) => { if (!s[i]) return; const y1 = ys(acc), y0 = ys(acc + s[i]); svg.append(svgEl('rect', {x: pl + i * bw + bw * .1, width: Math.max(.6, bw * .8), y: y0, height: Math.max(.6, y1 - y0), fill: colors[k]})); acc += s[i]; });
+    if (tickEvery(lab, i)) svg.append(svgEl('text', {x: pl + i * bw, y: h - 6}, fmtTick(lab)));
+  });
+}
+
+function renderCharts() {
+  const sec = css('--sec'), ai = css('--ai');
+  /* 臺灣：重大訊息每月 */
+  const mm = Object.fromEntries(S.mops), mR = monthRange(S.mops[0][0], S.mops[S.mops.length - 1][0]);
+    $('t4').textContent = `公開資訊觀測站的重大訊息中，標題含資安相關詞的共 ${fmt(F.mopsTotal)} 筆（${S.mops[0][0]} 至 ${S.mops[S.mops.length - 1][0]}）。這裡只數標題，不判斷內容是不是資安事件。早期月份的收錄完整度未驗證，逐月高低不宜直接當成變化。`;
+  $('h4a').textContent = `標題含資安相關詞的重大訊息，每月筆數（${S.mops[0][0]} 至 ${S.mops[S.mops.length - 1][0]}）`;
+  bars($('c4a'), mR, [mR.map(k => mm[k] || 0)], [sec], (l) => l.endsWith('-01'), l => l.slice(0, 4));
+  table($('d4a'), ['月份', '筆數'], S.mops);
+  const st = S.stats; const sm = Object.fromEntries(st), sR = monthRange(st[0][0], st[st.length - 1][0]);
+  $('h4b').textContent = `資通安全署資料集「資安事件通報件數」的每月數字（${st[0][0]} 至 ${st[st.length - 1][0]}，資料集只提供月總數）`;
+  bars($('c4b'), sR, [sR.map(k => sm[k] || 0)], [sec], (l) => l.endsWith('-01'), l => l.slice(0, 4));
+  table($('d4b'), ['月份', '件數'], st);
+  /* 資安與 AI：每日 */
+  const nd = S.news, d0 = nd[0][0], d1 = nd[nd.length - 1][0], dm = Object.fromEntries(nd.map(r => [r[0], r.slice(1)])), dR = dayRange(d0, d1);
+    $('t5').textContent = `${d0} 至 ${d1} 收進的新聞與公告中，標題屬資安的有 ${fmt(F.newsSec)} 則，屬 AI 的有 ${fmt(F.newsAi)} 則，兩者都是的有 ${fmt(F.newsBoth)} 則。分類只看標題與來源站的屬性。`;
+  $('h5').textContent = `每日則數（${d0} 至 ${d1}）。各來源開始收錄的日期從 ${F.newsStartFirst} 到 ${F.newsStartLast} 不等，近期數量變多與來源增加同時發生，不能當成趨勢。`;
+  bars($('c5'), dR, [dR.map(k => (dm[k] || [0])[0]), dR.map(k => (dm[k] || [0, 0])[1]), dR.map(k => (dm[k] || [0, 0, 0])[2])], [sec, ai, 'url(#pat)'], (l, i) => l.endsWith('-01') || i === 0, l => l.slice(5));
+  const defs = svgEl('defs', {}); defs.innerHTML = '<pattern id="pat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" class="p1"/><rect x="3" width="3" height="6" class="p2"/></pattern>'; $('c5').prepend(defs);
+  table($('d5'), ['日期', '僅資安', '僅 AI', '兩者'], nd);
+  table($('d5b'), ['來源', '開始收錄日'], S.starts);
+  patch(sec, ai);
+}
+function patch(sec, ai) { /* pattern 的兩色隨主題更新 */
+  const s = document.createElement('style'); s.id = 'patcss'; const old = document.getElementById('patcss'); if (old) old.remove();
+  s.textContent = `#pat .p1{fill:${sec}}#pat .p2{fill:${ai}}`; document.head.append(s);
+}
+
+/* ---------- 來源 ---------- */
+(function sources() {
+  const el = $('src'), max = S.sources[0][2];
+  const tw = S.sources.filter(r => r[1] === '臺灣'), intl = S.sources.filter(r => r[1] === '國際');
+  $('t6').textContent = `累計收進 ${fmt(F.srcTotal)} 筆標題與連結，來自 ${F.srcN} 個來源：臺灣 ${F.srcTw} 個、國際 ${F.srcIntl} 個（下表依筆數排序，長條以最多者為準）。`;
+  [['臺灣', tw], ['國際', intl]].forEach(([g, rows]) => {
+    const h = document.createElement('div'); h.className = 'g'; h.textContent = g; el.append(h);
+    rows.forEach(([n, , c]) => {
+      const a = document.createElement('span'); a.textContent = n;
+      const b = document.createElement('span'); b.className = 'b'; b.style.width = Math.max(1, c / max * 100) + '%';
+      const v = document.createElement('span'); v.className = 'mono'; v.style.textAlign = 'right'; v.textContent = fmt(c);
+      el.append(a, b, v);
+    });
+  });
+})();
+
+/* ---------- 啟動 ---------- */
+size(); for (let i = 0; i < N; i++) { px[i] = tx.time[i]; py[i] = -20 - (i % 40); }
+renderCharts();
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { size(); snap(); updateStep(); }, 120); });
+updateStep();
+</script>
+</body>
+</html>
