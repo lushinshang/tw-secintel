@@ -79,7 +79,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          n="$(gh issue list --state open --search 'in:title 更新失敗' --json number --jq '.[0].number // empty')"
+          n="$(gh issue list --state open --author 'app/github-actions' --search 'in:title 更新失敗' --json number --jq '.[0].number // empty')"
           if [ -n "${n}" ]; then
             gh issue comment "${n}" --body "又失敗了：${RUN_URL}"
           else
@@ -92,6 +92,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          for n in $(gh issue list --state open --search 'in:title 更新失敗' --json number --jq '.[].number'); do
+          for n in $(gh issue list --state open --author 'app/github-actions' --search 'in:title 更新失敗' --json number --jq '.[].number'); do
             gh issue close "${n}" --comment "已恢復：${RUN_URL}"
           done
