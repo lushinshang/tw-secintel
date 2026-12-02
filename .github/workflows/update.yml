@@ -30,6 +30,16 @@ jobs:
       - id: collect
         run: python3 collect.py --out incoming
         continue-on-error: true # 部分來源失敗不擋發布；全部失敗在最後一步讓這次執行變紅
+      - name: report failed sources
+        run: |
+          python3 - <<'PY'
+          import json
+          st = json.load(open("incoming/status.json"))
+          bad = {k: v for k, v in st.items() if not v.get("ok")}
+          for k, v in bad.items():
+              print(f"::warning title=來源失敗 {k}::{v.get('error')}")
+          print(f"來源 {len(st) - len(bad)}/{len(st)} 成功；失敗：{', '.join(bad) or '無'}")
+          PY
       - run: python3 export.py incoming
       - name: commit, check, push
         run: |
@@ -37,9 +47,14 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data watchlist.csv
           git diff --cached --quiet || git commit -qm "data: $(date '+%F %H:%M')"
-          git pull --rebase -q
-          python3 check.py
-          git push -q
+          # data/ 以本次新產出為準：rebase 中 theirs 是正在重放的本次提交，衝突時採用它
+          for i in 1 2 3; do
+            git pull --rebase -X theirs -q
+            python3 check.py
+            git push -q && break
+            [ "${i}" = 3 ] && { echo "::error::推送連續失敗 3 次"; exit 1; }
+            sleep 5
+          done
       - run: python3 build.py
       - name: publish to gh-pages
         env:
