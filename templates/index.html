@@ -129,7 +129,7 @@ const sv = (tag, a, ...kids) => { const n = document.createElementNS(NS, tag); f
 const today = () => D.built.slice(0, 10);
 
 /* pairs: [[期間, 數值]]。partial：尚未結束的期間畫成斜線；mark：在該期間前畫一條口徑變更線 */
-function chart({title, sub, pairs, color, unit, pick, mark}) {
+function chart({title, sub, pairs, color, unit, pick, mark, marks = []}) {
   const narrow = innerWidth < 640, width = narrow ? 360 : 1100, height = 180, left = 34;
   const max = Math.max(...pairs.map(p => p[1]), 1), step = Math.max(1, Math.ceil(max / 4 / 5) * 5), top = step * Math.ceil(max / step);
   const slot = (width - left) / pairs.length, bw = Math.min(30, slot * .66), y = v => height - v / top * (height - 14);
@@ -154,8 +154,19 @@ function chart({title, sub, pairs, color, unit, pick, mark}) {
       sv('text', {x: x - 4, y: 10, 'text-anchor': 'end'}, mark.text));
     if ((pairs.length - 1 - i) % Math.ceil(pairs.length / (width / 62)) === 0) svg.append(sv('text', {x: x + slot / 2, y: height + 15, 'text-anchor': 'middle'}, p.length > 4 ? p.slice(2).replace('-', '/') : p));
   });
+  // 法規時間點：依月份在該期間內定位（年圖按月份換算位置），編號對應圖下方清單
+  let prevX = -99;
+  marks.forEach(({m}, k) => {
+    const i = pairs.findIndex(([p]) => m.startsWith(p));
+    if (i < 0) return;
+    const x = left + (i + (pairs[i][0].length === 4 ? (+m.slice(5) - 1) / 12 : 0)) * slot, cy = x - prevX < 16 ? 23 : 7; // 太靠近的編號錯開高度
+    prevX = x;
+    svg.append(sv('line', {x1: x, x2: x, y1: cy, y2: height, stroke: 'var(--warn)', 'stroke-dasharray': '3 3'}),
+      sv('circle', {cx: x, cy, r: 7, fill: 'var(--warn)'}), sv('text', {x, y: cy + 3.5, 'text-anchor': 'middle', fill: 'var(--bg)', style: 'font-size:10px;font-weight:700'}, String(k + 1)));
+  });
+  const legend = marks.length ? el('ol', {class: 'muted marks'}, ...marks.map(({m, t}) => el('li', {}, `${m}　${t}`))) : null;
   const nums = el('details', {}, el('summary', {}, '看數字'), el('div', {class: 'nums mono'}, ...pairs.map(([p, n]) => el('span', {}, `${p}：${n}`))));
-  return el('section', {class: 'card'}, el('h2', {}, title), el('p', {class: 'muted'}, sub), svg, nums);
+  return el('section', {class: 'card'}, el('h2', {}, title), el('p', {class: 'muted'}, ...[].concat(sub)), svg, legend, nums);
 }
 
 function monthsUpTo(end, count) {
@@ -164,6 +175,9 @@ function monthsUpTo(end, count) {
   for (let i = 0; i < count; i++) { out.unshift(`${y}-${String(m).padStart(2, '0')}`); if (--m === 0) { m = 12; y--; } }
   return out;
 }
+// 法規時間點：取自標竿站「臺灣資安事件時間軸」的標註，本站未逐項查證
+const LAW_MARKS = [['2021-04', '上市公司資安重訊規定'], ['2022-01', '上櫃、興櫃跟進'], ['2023-03', '未依規公告最重罰 500 萬'],
+  ['2024-01', '明定重大性標準'], ['2024-05', '擴大揭露範圍']].map(([m, t]) => ({m, t}));
 const mopsRows = () => state.tier === 'A' ? D.mops.filter(x => x.a) : D.mops;
 
 function trend() {
@@ -173,14 +187,23 @@ function trend() {
     const end = rows[0].d, years = [];
     for (let y = +rows[rows.length - 1].d.slice(0, 4); y <= +end.slice(0, 4); y++) years.push(String(y));
     const count = p => rows.filter(x => x.d.startsWith(p)).length;
-    const sub = `單位：公告則數。資料截至 ${end}。斜線長條是尚未結束的期間。2026-12-01 起只含上市、上櫃（不含興櫃、公開發行公司）。點長條列出公告。`;
+    const sub = `單位：公告則數。資料截至 ${end}。斜線長條是尚未結束的期間。2026-12-01 起只含上市、上櫃（不含興櫃、公開發行公司）。則數反映收錄與揭露的多寡，不能直接當作事件增減。點長條列出公告。`;
     cards.push(chart({title: '公司重訊：每月', sub, color: 'mops', unit: '則', pick: true, mark: {at: '2026-12', text: cut}, pairs: monthsUpTo(today(), 24).map(p => [p, count(p)])}));
-    cards.push(chart({title: '公司重訊：每年', sub: `單位：公告則數。${years[0]} 年起；揭露規定歷年有調整，則數增加不代表事件變多。`, color: 'mops', unit: '則', pick: true, pairs: years.map(p => [p, count(p)])}));
+    cards.push(chart({title: '公司重訊：每年', sub: [`單位：公告則數。${years[0]} 年起；揭露規定歷年有調整，則數增加不代表事件變多。虛線與編號是法規時間點，整理自`, link('https://ipas-quiz.hiiii-lin.workers.dev/incidents', '臺灣資安事件時間軸'), '，本站未逐項查證。'], marks: LAW_MARKS, color: 'mops', unit: '則', pick: true, pairs: years.map(p => [p, count(p)])}));
     const picked = state.period ? rows.filter(x => x.d.startsWith(state.period)) : [];
     cards.push(el('div', {id: 'picked'}, ...(state.period ? [el('div', {class: 'section'}, el('h2', {}, `${state.period} 的公告 ${picked.length} 則`)), ...feed(picked)] : [])));
   }
   if (D.kevm.length) cards.push(chart({title: 'CISA KEV：每月新增漏洞', sub: `單位：CVE 筆數（CISA 收錄日）。資料截至 ${D.kev.length ? D.kev[0].d : D.kevm[D.kevm.length - 1][0]}。`, color: 'kev', unit: '筆', pairs: D.kevm}));
-  if (D.stats.length) cards.push(chart({title: '資安署：政府機關資安事件通報', sub: `單位：通報件數。官方統計目前只到 ${D.stats[D.stats.length - 1][0]}，之後的月份尚未公布。`, color: 'official', unit: '件', pairs: D.stats}));
+  if (D.stats.length) {
+    const last = D.stats[D.stats.length - 1][0];
+    // 月報比統計資料集早出：已發布但數字還沒進資料集的月份，要讓讀者知道有這份報告
+    const rep = D.official.map(x => { const m = /資通安全網路月報（(\d+)年(\d+)月）/.exec(x.t); return m && {...x, p: `${+m[1] + 1911}-${m[2].padStart(2, '0')}`}; })
+      .filter(x => x && x.p > last).sort((a, b) => b.p.localeCompare(a.p))[0];
+    const sub = [`單位：通報件數。官方統計資料集（data.gov.tw）目前只到 ${last}。`].concat(rep
+      ? [`資安署已於 ${rep.d} 發布 ${rep.p} 月報，數字尚未納入本圖：`, link(rep.u, rep.t), '。']
+      : ['之後的月份尚未公布。']);
+    cards.push(chart({title: '資安署：政府機關資安事件通報', sub, color: 'official', unit: '件', pairs: D.stats}));
+  }
   return cards.length ? cards : [el('p', {class: 'muted'}, '目前沒有資料。')];
 }
 

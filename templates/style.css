@@ -27,6 +27,7 @@ nav button,nav a{flex:none;white-space:nowrap;padding:5px 14px;border-radius:6px
 nav button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:600}
 
 .state .stale{color:var(--warn);font-weight:600}
+.marks{margin:6px 0 0;padding-left:22px;font-size:12px}
 .alert{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:8px 12px;margin-top:12px;font-size:13px}
 h2{font-size:15px;margin:0}
 .section{margin:18px 0 8px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
