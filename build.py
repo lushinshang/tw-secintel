@@ -12,6 +12,7 @@ import re
 import shutil
 from zoneinfo import ZoneInfo
 
+import collect
 import rules
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +26,19 @@ NAMES = {"mops_sii": "重大訊息（上市）", "mops_otc": "重大訊息（上
          "openai_dev": "OpenAI 開發者部落格",
          "deepmind": "Google DeepMind", "googleai": "Google AI", "huggingface": "Hugging Face", "mittr": "MIT Technology Review",
          "nist": "NIST"}
+# 說明頁用：來源代號 → (地區, 取得方式)。新增來源要同時登記 NAMES 與這張表，測試會比對 collect.SOURCES
+_TW, _GL = "臺灣", "國際"
+_RSS, _MAP, _API, _WEB = "RSS／Atom", "網站地圖", "開放資料／API", "解析網頁"
+SOURCE_INFO = {
+    "mops_sii": (_TW, _API), "mops_otc": (_TW, _API), "acs": (_TW, _WEB), "acs_stats": (_TW, _API), "nics": (_TW, _API),
+    "tacert": (_TW, _WEB), "fsc": (_TW, _RSS), "kev": (_GL, _API), "cna": (_TW, _MAP), "udn": (_TW, _MAP), "tvbs": (_TW, _MAP),
+    "nownews": (_TW, _MAP), "ithome": (_TW, _RSS), "ltn": (_TW, _WEB), "cisa": (_GL, _RSS), "twcert": (_TW, _RSS),
+    "unit42": (_GL, _RSS), "talos": (_GL, _RSS), "crowdstrike": (_GL, _RSS), "trendtw": (_TW, _RSS), "bleeping": (_GL, _RSS),
+    "thn": (_GL, _RSS), "csn": (_GL, _RSS), "isec": (_TW, _WEB), "technews": (_TW, _RSS), "owasp_genai": (_GL, _RSS),
+    "openai": (_GL, _RSS), "openai_dev": (_GL, _WEB), "anthropic": (_GL, _WEB), "deepmind": (_GL, _RSS),
+    "googleai": (_GL, _RSS), "huggingface": (_GL, _RSS), "mittr": (_GL, _RSS), "nist": (_GL, _RSS),
+}
+KIND_NAMES = {"mops": "公司重訊", "official": "官方資訊", "stats": "官方統計", "kev": "漏洞", "news": "新聞"}
 TWCERT = "TWCERT/CC 漏洞通告"  # 漏洞警示頁與 KEV 並列
 # 國際來源（供前端「臺灣／國際」切換）
 INTL = {"Unit 42", "Cisco Talos", "CrowdStrike", "BleepingComputer", "The Hacker News", "Cybersecurity News", "OWASP GenAI",
@@ -159,6 +173,34 @@ def monthly_all(rows):
     return sorted(out.items())
 
 
+def schedule_times(workflow_text):
+    """update.yml 的每日 cron（UTC）→ 臺北時間清單。有看不懂的 cron 寫法就丟例外，避免說明頁漏列。"""
+    lines = re.findall(r"cron:\s*'([^']+)'", workflow_text)
+    out = []
+    for line in lines:
+        m = re.fullmatch(r"(\d+) (\d+) \* \* \*", line)
+        if not m:
+            raise ValueError(f"看不懂的 cron：{line}")
+        out.append(f"{(int(m[2]) + 8) % 24:02d}:{int(m[1]):02d}")
+    return sorted(out)
+
+
+def source_table(data_dir):
+    """說明頁的來源清單：清單以 collect.SOURCES 為準，健康狀態取自 status.json。"""
+    try:
+        with open(os.path.join(data_dir, "status.json"), encoding="utf-8") as f:
+            status = json.load(f)
+    except FileNotFoundError:
+        status = {}
+    rows = []
+    for key, (kind, _) in collect.SOURCES.items():
+        region, method = SOURCE_INFO[key]
+        s = status.get(key, {})
+        rows.append({"key": key, "name": NAMES[key], "kind": KIND_NAMES[kind], "region": region, "method": method,
+                     "ok": s.get("ok"), "last": s.get("last_ok", ""), "kept": s.get("kept")})
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.join(ROOT, "data"))
@@ -206,6 +248,13 @@ def main():
         page2 = f.read().replace("/*DATA*/null", json.dumps(story(a.data, today), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
     with open(os.path.join(a.out, "index2.html"), "w", encoding="utf-8") as f:
         f.write(page2)
+    with open(os.path.join(ROOT, ".github", "workflows", "update.yml"), encoding="utf-8") as f:
+        times = schedule_times(f.read())
+    docs = {"built": data["built"], "repo": a.repo, "times": times, "sources": [{k: s[k] for k in ("name", "kind", "region", "ok", "last", "kept")} for s in source_table(a.data)]}
+    with open(os.path.join(ROOT, "templates", "docs.html"), encoding="utf-8") as f:
+        page3 = f.read().replace("/*STYLE*/", style).replace("/*DATA*/null", json.dumps(docs, ensure_ascii=False).replace("<", "\\u003c"))
+    with open(os.path.join(a.out, "docs.html"), "w", encoding="utf-8") as f:
+        f.write(page3)
     shutil.rmtree(os.path.join(a.out, "fonts"), ignore_errors=True)
     if os.path.isdir(os.path.join(ROOT, "templates", "fonts")):
         shutil.copytree(os.path.join(ROOT, "templates", "fonts"), os.path.join(a.out, "fonts"))

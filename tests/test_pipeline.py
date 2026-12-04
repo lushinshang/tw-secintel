@@ -18,9 +18,10 @@ import rules  # noqa: E402
 def sandbox():
     """複製程式到暫存目錄，不碰真正的 data/ 與 watchlist.csv。"""
     d = tempfile.mkdtemp()
-    for name in ("export.py", "check.py", "build.py", "rules.py"):
+    for name in ("export.py", "check.py", "build.py", "rules.py", "collect.py"):
         shutil.copy(os.path.join(ROOT, name), d)
     shutil.copytree(os.path.join(ROOT, "templates"), os.path.join(d, "templates"))
+    shutil.copytree(os.path.join(ROOT, ".github"), os.path.join(d, ".github"))
     os.mkdir(os.path.join(d, "incoming"))
     return d
 

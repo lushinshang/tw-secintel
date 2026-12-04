@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>網站說明｜資訊資安情資彙整</title>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'; } catch (e) {}</script>
+<style>
+/*STYLE*/
+.doc{max-width:860px}
+.doc h2{font-size:18px;margin:32px 0 8px}
+.doc p,.doc li{max-width:44em}
+.toc{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
+.toc a,.doc p a,.doc li a{text-decoration:underline}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.flow{display:block;width:100%;max-width:420px;margin:0 auto;height:auto}
+.flow rect{fill:var(--raise);stroke:var(--line)}
+.flow text{fill:var(--ink);font-size:14px}
+.flow .sm{fill:var(--muted);font-size:11px}
+.flow .pipe{stroke:var(--line);stroke-width:2;fill:none}
+.flow .run{stroke:var(--accent);stroke-width:3;fill:none;stroke-dasharray:4 10;stroke-linecap:round;animation:run 1.2s linear infinite}
+.flow .dot{fill:var(--accent);animation:fall 6s linear infinite}
+@keyframes run{to{stroke-dashoffset:-28}}
+@keyframes fall{0%{transform:translateY(0);opacity:0}5%,92%{opacity:1}100%{transform:translateY(404px);opacity:0}}
+.paused *{animation-play-state:paused!important}
+.pause{text-decoration:underline;color:var(--muted);font-size:13px;margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){.flow .run,.flow .dot{animation:none}.flow .dot,.pause{display:none}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+.sick{color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <h1>網站說明</h1>
+  <div class="state"><span class="mono" id="built"></span><a href="index.html">回最新情資</a></div>
+</div></div>
+<div class="wrap doc">
+  <ul class="toc"><li><a href="#what">這是什麼</a></li><li><a href="#flow">資料怎麼走</a></li><li><a href="#when">更新時間</a></li><li><a href="#sources">收錄來源</a></li><li><a href="#rules">挑選規則</a></li><li><a href="#limits">資料限制</a></li><li><a href="#fix">更正與下架</a></li></ul>
+
+  <h2 id="what">這是什麼</h2>
+  <p>本站整理公開的資訊、資安與 AI 消息，只放日期、標題與原始連結。本站不研判是否為資安事件，內容以原公告、原報導為準。</p>
+
+  <h2 id="flow">資料怎麼走</h2>
+  <div class="card" id="flowbox">
+    <button type="button" class="pause" id="pause" aria-pressed="false">暫停動畫</button>
+    <svg class="flow" viewBox="0 0 360 480" role="img" aria-labelledby="ft fd">
+      <title id="ft">資料流程</title>
+      <desc id="fd">公開來源的資料依序經過收集、挑選與排除、檢查、產生網頁，最後出現在本站。</desc>
+      <path class="pipe" d="M180 58V426"/><path class="run" d="M180 58V426"/>
+      <circle class="dot" cx="180" cy="40" r="6"/>
+      <g><rect x="60" y="12" width="240" height="52" rx="8"/><text x="180" y="34" text-anchor="middle">公開來源</text><text class="sm" x="180" y="52" text-anchor="middle" id="nsrc"></text></g>
+      <g><rect x="60" y="106" width="240" height="52" rx="8"/><text x="180" y="128" text-anchor="middle">定時收集</text><text class="sm" x="180" y="146" text-anchor="middle">只取日期、標題、連結</text></g>
+      <g><rect x="60" y="200" width="240" height="52" rx="8"/><text x="180" y="222" text-anchor="middle">挑選與排除</text><text class="sm" x="180" y="240" text-anchor="middle">公開的關鍵字規則</text></g>
+      <g><rect x="60" y="294" width="240" height="52" rx="8"/><text x="180" y="316" text-anchor="middle">自動檢查</text><text class="sm" x="180" y="334" text-anchor="middle">欄位白名單、格式與長度</text></g>
+      <g><rect x="60" y="416" width="240" height="52" rx="8"/><text x="180" y="438" text-anchor="middle">本站頁面</text><text class="sm" x="180" y="456" text-anchor="middle">連回原公告、原報導</text></g>
+    </svg>
+  </div>
+  <p class="muted">單一來源收集失敗時，其他來源照常更新，該來源沿用舊資料。</p>
+
+  <h2 id="when">更新時間</h2>
+  <p id="times"></p>
+  <p>排定時間不保證準時，實際更新時間請看首頁右上角。超過 18 小時沒有更新時，首頁會顯示警示。</p>
+
+  <h2 id="sources">收錄來源</h2>
+  <p class="muted" id="srcsum"></p>
+  <div class="card scroll"><table><thead><tr><th>來源</th><th>類別</th><th>地區</th><th>最後成功</th><th>本次筆數</th></tr></thead><tbody id="srcrows"></tbody></table></div>
+
+  <h2 id="rules">挑選與排除規則</h2>
+  <ul>
+    <li>公司重大訊息：主旨或內文命中公開的關鍵字規則才列入；「主旨明寫資安」是主旨直接出現資安用語的子集。</li>
+    <li>排除撞到「資安」二字的例行公告，例如公司名含資安的使用權資產、年報修訂、資安委員會人事、投資或增資資安公司。</li>
+    <li>主旨可能指名個人的重大訊息不公開。</li>
+    <li>新聞：依標題用語或來源屬性歸為資安或 AI，這不代表事件認定。</li>
+    <li>規則全文：<span id="rulelink"></span></li>
+  </ul>
+
+  <h2 id="limits">資料限制</h2>
+  <ul>
+    <li>則數反映收錄與揭露的多寡，不是事件件數；同一件事的多則公告或報導不會合併。</li>
+    <li>公司重大訊息自 2026-12-01 起取自證交所、櫃買開放資料，只含上市、上櫃公司，連結為觀測站首頁，需用代號與日期查詢。</li>
+    <li>新聞從本站開始收集後累積，較早的月份不完整。</li>
+    <li>資安人沒有發布日，顯示的是本站首次收到日；自由時報只收資安關鍵字搜尋結果。</li>
+    <li>以解析網頁取得的來源，對方改版時可能暫時收不到。</li>
+    <li>重訊年圖上的法規時間點引自其他網站的整理，本站未逐項查證。</li>
+  </ul>
+
+  <h2 id="fix">更正與下架</h2>
+  <p id="fixtext"></p>
+</div>
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const cell = (tr, text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.append(td); };
+const link = (u, t) => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t; return a; };
+$('built').textContent = `產生於 ${D.built.replace(/-/g, '/')}`;
+$('nsrc').textContent = `${D.sources.length} 個來源`;
+$('times').textContent = `排定每天臺北時間 ${D.times.join('、')} 更新。`;
+const bad = D.sources.filter(s => s.ok === false);
+$('srcsum').textContent = `共 ${D.sources.length} 個來源；本頁產生時有 ${bad.length} 個收集失敗。`;
+D.sources.forEach(s => {
+  const tr = document.createElement('tr');
+  cell(tr, s.name); cell(tr, s.kind); cell(tr, s.region);
+  cell(tr, (s.ok === false ? '本次失敗；' : '') + (s.last || '尚無'), s.ok === false ? 'sick' : '');
+  cell(tr, s.ok ? String(s.kept) : '—');
+  $('srcrows').append(tr);
+});
+if (D.repo) {
+  $('rulelink').append(link(`https://github.com/${D.repo}/blob/main/rules.py`, 'rules.py'));
+  $('fixtext').append('內容有誤或需要下架，請', link(`https://github.com/${D.repo}/issues`, '開 GitHub issue'), '，7 天內處理。');
+} else {
+  $('rulelink').textContent = 'rules.py';
+  $('fixtext').textContent = '內容有誤或需要下架，請聯絡維護者，7 天內處理。';
+}
+$('pause').onclick = () => { const p = $('flowbox').classList.toggle('paused'); $('pause').setAttribute('aria-pressed', p); $('pause').textContent = p ? '播放動畫' : '暫停動畫'; };
+</script>
+</body>
+</html>
