@@ -7,7 +7,7 @@ IT = re.compile(
     r"AI|人工智慧|晶片|半導體|資料中心|演算法|帳號|密碼|網銀|行動支付|電子支付|電商|平台|平臺|5G|電信|斷網|當機|"
     r"勒索|釣魚|惡意|病毒|木馬|漏洞|DDoS|加密貨幣|區塊鏈|詐騙(簡訊|網站|App|信)|粉專|臉書|社群帳號", re.I)
 # 「資安關鍵字」分頁
-SEC = re.compile(r"資安|資通安全|資訊安全|駭|個資|詐騙|釣魚|惡意|勒索|外洩|木馬|後門|漏洞|網攻|網路攻擊|DDoS|CVE-", re.I)
+SEC = re.compile(r"資安|資通安全|資訊安全|網路安全|網路防禦|駭|個資|詐騙|釣魚|惡意|勒索|外洩|木馬|後門|漏洞|網攻|網路攻擊|DDoS|CVE-", re.I)
 # AI 主題（列不列、標哪個主題的依據；不研判內容）。AI 兩字前後不能是英文字母，避免 Gmail、said 之類誤判
 _AI_EN = ["ChatGPT", "OpenAI", "Anthropic", "Claude", "Gemini", "Copilot", "DeepSeek", "Grok", "Llama",
           "Mistral", "Qwen", "Perplexity", "Midjourney", "Sora", "Stable Diffusion", "agentic", "prompt injection",

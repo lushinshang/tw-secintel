@@ -80,6 +80,69 @@ def rec(source, date, title, url, **extra):
     return {"id": extra.pop("id", url), "date": date, "source": source, "title": title, "url": url, **extra}
 
 
+def openai_dev(_, days=60):
+    """OpenAI 開發者部落格：RSS 不含部落格文章，只能解析列表頁。列表日期多半沒有年份，依「由新到舊」的順序推算。"""
+    text = get("https://developers.openai.com/blog")
+    today = dt.datetime.now(TPE).date()
+    since = today - dt.timedelta(days=days)
+    out, prev = {}, today + dt.timedelta(days=1)
+    for m in re.finditer(r'<a\b[^>]*?href="(/blog/[a-z0-9-]+)/?"[^>]*>(.*?)</a>', text, re.S):
+        chunks = [c for c in (html.unescape(x).strip() for x in re.split(r"<[^>]+>", m[2])) if c]
+        for i, c in enumerate(chunks[:-1]):
+            hit = re.fullmatch(r"([A-Z][a-z]{2} \d{1,2})(?:, (20\d\d))?", c)
+            if hit:
+                break
+        else:
+            continue  # 導覽列的連結沒有日期
+        year = int(hit[2] or prev.year)
+        d = dt.datetime.strptime(f"{hit[1]} {year}", "%b %d %Y").date()
+        if not hit[2] and d > prev + dt.timedelta(days=31):  # 往下讀日期反而大幅變新＝跨到前一年（小幅亂序不算）
+            d = d.replace(year=year - 1)
+        prev = d
+        u = "https://developers.openai.com" + m[1]
+        out.setdefault(u, rec("OpenAI Developers", d.isoformat(), " ".join(chunks[i + 1].split()), u))
+    if not out:
+        raise ValueError("開發者部落格讀不到任何文章，版面可能改了")
+    return [r for r in out.values() if r["date"] >= since.isoformat()], len(out)
+
+
+def anthropic(_, days=60):
+    """Anthropic 的 news 與 research 列表頁（沒有 RSS）：讀頁面內嵌資料的標題、日期、網址。"""
+    base = "https://www.anthropic.com"
+    paths = {u.rsplit("/", 1)[1]: u for u in re.findall(r"<loc>(%s/(?:news|research)/[^<]+?)/?</loc>" % base, get(base + "/sitemap.xml"))}
+    since = (dt.datetime.now(TPE).date() - dt.timedelta(days=days)).isoformat()
+    dec, out, parsed = json.JSONDecoder(), {}, set()
+    for section in ("news", "research"):
+        chunks = re.findall(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', get(f"{base}/{section}"))
+        text = "".join(json.loads(f'"{c}"') for c in chunks)
+        count = 0
+        for m in re.finditer(r'"publishedOn":', text):
+            i = m.start()
+            for _try in range(40):  # 往前找包住這個欄位的最近一層物件
+                i = text.rfind("{", 0, i)
+                if i < 0:
+                    break
+                try:
+                    o, end = dec.raw_decode(text, i)
+                except ValueError:
+                    continue
+                if end > m.start() and "publishedOn" in o:
+                    slug = o.get("slug")
+                    slug = slug.get("current") if isinstance(slug, dict) else slug
+                    d, title = str(o["publishedOn"])[:10], o.get("title")
+                    if slug and isinstance(title, str) and title.strip() and re.fullmatch(r"\d{4}-\d\d-\d\d", d):
+                        count += 1
+                        parsed.add(slug)
+                        link = o.get("directoryUrl") or o.get("linkedUrl")
+                        u = urllib.parse.urljoin(base, link) if link else paths.get(slug, f"{base}/{section}/{slug}")
+                        if d >= since:
+                            out.setdefault(slug, rec("Anthropic", d, " ".join(title.split()), u))
+                    break
+        if not count:
+            raise ValueError(f"{section} 頁讀不到任何文章，版面可能改了")
+    return list(out.values()), len(parsed)
+
+
 def sitemap(source, url):
     blocks = re.findall(r"<url>(.*?)</url>", get(url), re.S)
     if not blocks:
@@ -418,6 +481,8 @@ SOURCES = {
     # AI
     "owasp_genai": ("news", lambda a: feed("OWASP GenAI", "https://genai.owasp.org/feed/", days=120)),
     "openai": ("news", lambda a: feed("OpenAI", "https://openai.com/news/rss.xml")),
+    "openai_dev": ("news", openai_dev),
+    "anthropic": ("news", anthropic),
     "deepmind": ("news", lambda a: feed("Google DeepMind", "https://deepmind.google/blog/rss.xml")),
     "googleai": ("news", lambda a: feed("Google AI", "https://blog.google/technology/ai/rss/")),
     "huggingface": ("news", lambda a: feed("Hugging Face", "https://huggingface.co/blog/feed.xml")),

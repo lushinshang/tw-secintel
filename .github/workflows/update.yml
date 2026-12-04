@@ -1,9 +1,10 @@
 name: update
 on:
   schedule:
-    - cron: '17 23 * * *' # 臺北 07:17
-    - cron: '17 5 * * *'  # 臺北 13:17
-    - cron: '17 13 * * *' # 臺北 21:17
+    - cron: '0 23 * * *' # 臺北 07:00
+    - cron: '0 3 * * *' # 臺北 11:00
+    - cron: '0 7 * * *' # 臺北 15:00
+    - cron: '0 11 * * *' # 臺北 19:00
   workflow_dispatch:
   push:
     branches: [main]

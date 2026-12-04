@@ -21,17 +21,18 @@ NAMES = {"mops_sii": "重大訊息（上市）", "mops_otc": "重大訊息（上
          "udn": "聯合新聞網", "tvbs": "TVBS", "nownews": "NOWnews", "ithome": "iThome", "ltn": "自由時報",
          "cisa": "CISA 公告", "twcert": "TWCERT/CC 漏洞通告", "unit42": "Unit 42", "talos": "Cisco Talos",
          "crowdstrike": "CrowdStrike", "trendtw": "趨勢科技部落格", "bleeping": "BleepingComputer", "thn": "The Hacker News",
-         "csn": "Cybersecurity News", "isec": "資安人", "technews": "科技新報", "owasp_genai": "OWASP GenAI", "openai": "OpenAI",
+         "csn": "Cybersecurity News", "isec": "資安人", "technews": "科技新報", "owasp_genai": "OWASP GenAI", "openai": "OpenAI", "anthropic": "Anthropic",
+         "openai_dev": "OpenAI 開發者部落格",
          "deepmind": "Google DeepMind", "googleai": "Google AI", "huggingface": "Hugging Face", "mittr": "MIT Technology Review",
          "nist": "NIST"}
 TWCERT = "TWCERT/CC 漏洞通告"  # 漏洞警示頁與 KEV 並列
 # 國際來源（供前端「臺灣／國際」切換）
 INTL = {"Unit 42", "Cisco Talos", "CrowdStrike", "BleepingComputer", "The Hacker News", "Cybersecurity News", "OWASP GenAI",
-        "OpenAI", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review", "NIST"}
+        "OpenAI", "OpenAI Developers", "Anthropic", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review", "NIST"}
 # 整站都談資安／AI 的來源：不再逐則比對關鍵字（英文標題也不適用中文關鍵字）
 SEC_SITES = {"Unit 42", "Cisco Talos", "CrowdStrike", "趨勢科技", "BleepingComputer", "The Hacker News", "Cybersecurity News",
              "資安人", "OWASP GenAI", "iThome 資安"}
-AI_SITES = {"科技新報 AI", "OWASP GenAI", "OpenAI", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review"}
+AI_SITES = {"科技新報 AI", "OWASP GenAI", "OpenAI", "OpenAI Developers", "Anthropic", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review"}
 
 
 def news_flags(src, title):

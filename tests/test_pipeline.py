@@ -55,6 +55,49 @@ class Pipeline(unittest.TestCase):
     def test_personnel_change_excluded(self):
         self.assertFalse(rules.mops_match("公告本公司資安長異動")[0])
 
+    def test_openai_dev_blog_infers_year_from_order(self):
+        today = dt.datetime.now(collect.TPE).date()
+        def card(slug, d, title):
+            return f'<a class="x" href="/blog/{slug}"><div><img alt="i"></div><div>{d.strftime("%b")} {d.day}</div><div><div>{title}</div></div></a>'
+        recent, older, last_year = today - dt.timedelta(days=3), today - dt.timedelta(days=200), today - dt.timedelta(days=330)
+        page = '<a href="/blog/nav">導覽連結</a>' + card("a", recent, "New &amp; now") + card("b", older, "Mid") + card("c", last_year, "Old")
+        real = collect.get
+        try:
+            collect.get = lambda *a, **k: page
+            rows, parsed = collect.openai_dev(None)
+            self.assertEqual(parsed, 3)  # 第三篇的月日比第二篇「新」很多，要算成前一年而不是 35 天後
+            self.assertEqual([(r["title"], r["date"], r["url"]) for r in rows],
+                             [("New & now", recent.isoformat(), "https://developers.openai.com/blog/a")])
+            collect.get = lambda *a, **k: "<html>改版</html>"
+            self.assertRaises(ValueError, collect.openai_dev, None)
+        finally:
+            collect.get = real
+
+    def test_anthropic_embedded_data(self):
+        today = dt.datetime.now(collect.TPE).date().isoformat()
+        def page(*objs):
+            body = json.dumps({"posts": list(objs)}, ensure_ascii=False)
+            return "<script>self.__next_f.push([1,%s])</script>" % json.dumps(body)
+        a = {"_type": "article", "publishedOn": today, "slug": {"current": "a"}, "title": "New \"quoted\" model"}
+        b = {"title": "Product", "linkedUrl": "/claude-x", "slug": {"current": "b"}, "publishedOn": today}
+        old = {"title": "Old", "slug": {"current": "c"}, "publishedOn": "2020-01-01"}
+        pages = {"sitemap.xml": "<loc>https://www.anthropic.com/research/a</loc>", "news": page(a, b, old), "research": page(a)}
+        real = collect.get
+        try:
+            collect.get = lambda u, *x, **k: pages[u.rsplit("/", 1)[1]]
+            rows, parsed = collect.anthropic(None)
+            self.assertEqual(parsed, 3)
+            self.assertEqual(sorted((r["title"], r["url"]) for r in rows),
+                             [('New "quoted" model', "https://www.anthropic.com/research/a"), ("Product", "https://www.anthropic.com/claude-x")])
+            pages["research"] = "<html>改版</html>"
+            self.assertRaises(ValueError, collect.anthropic, None)
+        finally:
+            collect.get = real
+
+    def test_chinese_network_security_terms(self):
+        for t in ("提升網路安全智慧體的能力", "運用 AI 強化北約及盟國的網路防禦"):
+            self.assertTrue(rules.SEC.search(t), t)
+
     def test_routine_notices_excluded(self):
         for t in ("代子公司中華資安國際(股)公司公告取得中華電信(股)公司使用權資產", "公告修訂本公司107年度年報部分內容 (增列資安風險評估)",
                   "公告本公司設置資通安全委員會", "資通安全委員會任期屆滿", "本公司董事會通過投資智能資安科技股份有限公司",
