@@ -23,6 +23,9 @@ FIELDS = {
     "official": BASE + ("seen",),
     "news": BASE + ("seen",),
     "kev": BASE + ("vendor", "product", "ransomware", "seen"),
+    # 第三方分數另外存（以 CVE 為 id）：併進 kev 列的話，分數來源失敗那次就會被整筆蓋掉
+    "nvd": BASE + ("cvss", "automatable", "impact"),
+    "epss": BASE + ("epss", "percentile", "scored"),
     "stats": BASE + ("count",),
 }
 ROOT = os.path.dirname(os.path.abspath(__file__))

@@ -18,11 +18,11 @@ import rules
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TPE = ZoneInfo("Asia/Taipei")
 NAMES = {"mops_sii": "重大訊息（上市）", "mops_otc": "重大訊息（上櫃）", "acs": "資安署月報", "acs_stats": "資安署通報統計",
-         "nics": "資安院週報", "tacert": "TACERT", "fsc": "金管會裁罰 RSS", "kev": "CISA KEV", "cna": "中央社",
+         "nics": "資安院週報", "tacert": "TACERT", "fsc": "金管會裁罰 RSS", "kev": "CISA KEV", "nvd": "NVD（CVSS、SSVC）", "epss": "FIRST EPSS", "cna": "中央社",
          "udn": "聯合新聞網", "tvbs": "TVBS", "nownews": "NOWnews", "ithome": "iThome", "ltn": "自由時報",
          "cisa": "CISA 公告", "twcert": "TWCERT/CC 漏洞通告", "unit42": "Unit 42", "talos": "Cisco Talos",
          "crowdstrike": "CrowdStrike", "trendtw": "趨勢科技部落格", "bleeping": "BleepingComputer", "thn": "The Hacker News",
-         "csn": "Cybersecurity News", "isec": "資安人", "technews": "科技新報", "owasp_genai": "OWASP GenAI", "openai": "OpenAI", "anthropic": "Anthropic",
+         "csn": "Cybersecurity News", "isec": "資安人", "technews": "科技新報", "techorange": "科技報橘", "owasp_genai": "OWASP GenAI", "openai": "OpenAI", "anthropic": "Anthropic",
          "openai_dev": "OpenAI 開發者部落格",
          "deepmind": "Google DeepMind", "googleai": "Google AI", "huggingface": "Hugging Face", "mittr": "MIT Technology Review",
          "nist": "NIST"}
@@ -31,14 +31,14 @@ _TW, _GL = "臺灣", "國際"
 _RSS, _MAP, _API, _WEB = "RSS／Atom", "網站地圖", "開放資料／API", "解析網頁"
 SOURCE_INFO = {
     "mops_sii": (_TW, _API), "mops_otc": (_TW, _API), "acs": (_TW, _WEB), "acs_stats": (_TW, _API), "nics": (_TW, _API),
-    "tacert": (_TW, _WEB), "fsc": (_TW, _RSS), "kev": (_GL, _API), "cna": (_TW, _MAP), "udn": (_TW, _MAP), "tvbs": (_TW, _MAP),
+    "tacert": (_TW, _WEB), "fsc": (_TW, _RSS), "kev": (_GL, _API), "nvd": (_GL, _API), "epss": (_GL, _API), "cna": (_TW, _MAP), "udn": (_TW, _MAP), "tvbs": (_TW, _MAP),
     "nownews": (_TW, _MAP), "ithome": (_TW, _RSS), "ltn": (_TW, _WEB), "cisa": (_GL, _RSS), "twcert": (_TW, _RSS),
     "unit42": (_GL, _RSS), "talos": (_GL, _RSS), "crowdstrike": (_GL, _RSS), "trendtw": (_TW, _RSS), "bleeping": (_GL, _RSS),
-    "thn": (_GL, _RSS), "csn": (_GL, _RSS), "isec": (_TW, _WEB), "technews": (_TW, _RSS), "owasp_genai": (_GL, _RSS),
+    "thn": (_GL, _RSS), "csn": (_GL, _RSS), "isec": (_TW, _WEB), "technews": (_TW, _RSS), "techorange": (_TW, _RSS), "owasp_genai": (_GL, _RSS),
     "openai": (_GL, _RSS), "openai_dev": (_GL, _WEB), "anthropic": (_GL, _WEB), "deepmind": (_GL, _RSS),
     "googleai": (_GL, _RSS), "huggingface": (_GL, _RSS), "mittr": (_GL, _RSS), "nist": (_GL, _RSS),
 }
-KIND_NAMES = {"mops": "公司重訊", "official": "官方資訊", "stats": "官方統計", "kev": "漏洞", "news": "新聞"}
+KIND_NAMES = {"mops": "公司重訊", "official": "官方資訊", "stats": "官方統計", "kev": "漏洞", "nvd": "漏洞分數", "epss": "漏洞分數", "news": "新聞"}
 TWCERT = "TWCERT/CC 漏洞通告"  # 漏洞警示頁與 KEV 並列
 # 國際來源（供前端「臺灣／國際」切換）
 INTL = {"Unit 42", "Cisco Talos", "CrowdStrike", "BleepingComputer", "The Hacker News", "Cybersecurity News", "OWASP GenAI",
@@ -82,6 +82,19 @@ def read_watchlist():
                      for w in dict.fromkeys(words)]
             aliases.append((names[0], re.compile("|".join(parts))))
     return vendors, aliases
+
+
+def vuln_scores(data, since):
+    """CVE → 頁面上的分數欄位。沒有的值就不給欄位，前端不顯示空標籤。"""
+    out = {}
+    for kind, keys in (("nvd", {"cv": "cvss", "au": "automatable", "im": "impact"}),
+                       ("epss", {"ep": "epss", "ed": "scored"})):
+        for r in load(data, kind, since):
+            got = {short: r[name] for short, name in keys.items() if r.get(name)}
+            if kind == "epss" and len(got) < len(keys):  # 標籤要帶分數日期，缺一個就整組不顯示
+                continue
+            out.setdefault(r["id"], {}).update(got)
+    return out
 
 
 def status_rows(data):
@@ -221,6 +234,7 @@ def main():
         news.append({"d": r["date"], "s": src, "t": t, "u": r["url"], "sec": sec, "ai": ai,
                      "intl": src in INTL, "v": [n for n, rx in aliases if rx.search(r["title"])], "n": r.get("seen", "")})
     official = load(a.data, "official", ago(90))
+    scores = vuln_scores(a.data, ago(90))
     data = {
         "built": now.strftime("%Y-%m-%d %H:%M"),
         "repo": a.repo,
@@ -230,7 +244,8 @@ def main():
         "tw": [{"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "n": r.get("seen", "")} for r in official if r["source"] == TWCERT],
         "news": news,
         "kev": [{"d": r["date"], "s": r["vendor"], "p": r["product"], "t": r["title"], "u": r["url"], "c": r["id"],
-                 "r": r.get("ransomware", False), "w": r["vendor"] in vendors, "n": r.get("seen", "")} for r in load(a.data, "kev", ago(90))],
+                 "r": r.get("ransomware", False), "w": r["vendor"] in vendors, "n": r.get("seen", ""),
+                 **scores.get(r["id"], {})} for r in load(a.data, "kev", ago(90))],
         "kevm": monthly(load(a.data, "kev"), today),
         "stats": sorted(([r["id"], r["count"]] for r in load(a.data, "stats")))[-24:],
         "status": status_rows(a.data),

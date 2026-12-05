@@ -417,6 +417,109 @@ def kev(_):
     return out, len(out)
 
 
+NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0?hasKev&resultsPerPage=2000"
+NVD_PAUSE = 6  # 秒；匿名呼叫限 30 秒 5 次
+CISA_ADP = "134c704f-9b21-4f2e-91b3-4a467353bcc0"
+SCORERS = {"nvd@nist.gov": "NVD", CISA_ADP: "CISA-ADP"}  # 其他一律標「第三方」；來源字串可能是 email，不存
+SCORE_DAYS = 90  # 分數只收頁面上會顯示的範圍
+
+
+def expect(ok, what):
+    """分數欄位會原樣公開：不是預期的格式就讓整個來源失敗（訊息不帶原值）。"""
+    if not ok:
+        raise ValueError(f"{what} 格式不符")
+
+
+def is_cve(s):
+    return isinstance(s, str) and re.fullmatch(r"CVE-\d{4}-\d+", s, re.ASCII) is not None
+
+
+def cvss_text(who, data):
+    version, score = data["version"], data["baseScore"]
+    expect(version in ("3.0", "3.1", "4.0"), "CVSS 版本")
+    expect(type(score) in (int, float) and 0 <= score <= 10, "CVSS 分數")
+    return f"{version} {who} {score}"
+
+
+def score_since():
+    return (dt.datetime.now(TPE).date() - dt.timedelta(days=SCORE_DAYS)).isoformat()
+
+
+def cvss_scores(metrics):
+    """v3.x 的每個出處都留，沒有 v3.x 才留 v4.0；分數照原值。格式：「版本 出處 分數」。"""
+    for keys in (("cvssMetricV31", "cvssMetricV30"), ("cvssMetricV40",)):
+        found = [(SCORERS.get(e["source"], "第三方"), e["cvssData"]) for k in keys for e in metrics.get(k, [])]
+        if found:
+            order = ["NVD", "CISA-ADP", "第三方"]
+            found.sort(key=lambda x: order.index(x[0]))
+            return list(dict.fromkeys(cvss_text(who, c) for who, c in found))
+    return []
+
+
+def nvd(_):
+    """NVD 的 CVSS 與 CISA-ADP 的 SSVC，只取近 90 天列入 KEV 的 CVE。不收描述內文。"""
+    cves, start, total = {}, 0, 0
+    while True:
+        d = json.loads(get(f"{NVD_API}&startIndex={start}", headers={"Accept-Encoding": "gzip"}))
+        page, total = d["vulnerabilities"], max(total, d["totalResults"])  # 抓到一半總數變小也不能算齊
+        cves.update((x["cve"]["id"], x["cve"]) for x in page)  # 分頁重疊時不能靠重複筆湊數
+        start += len(page)
+        if start >= total or not page:
+            break
+        time.sleep(NVD_PAUSE)
+    if len(cves) < total:
+        raise ValueError(f"NVD 只回 {len(cves)}/{total} 筆")
+    since, out = score_since(), []
+    for c in cves.values():
+        added = c.get("cisaExploitAdd", "")
+        if added < since:
+            continue
+        extra = {"cvss": cvss_scores(c.get("metrics", {}))}
+        for e in c.get("metrics", {}).get("ssvcV203", []):
+            if e["source"] == CISA_ADP:
+                opts = {k: v for o in e["ssvcData"]["options"] for k, v in o.items()}
+                expect(opts["automatable"] in ("yes", "no"), "SSVC automatable")
+                expect(opts["technicalImpact"] in ("partial", "total"), "SSVC technicalImpact")
+                extra.update(automatable=opts["automatable"], impact=opts["technicalImpact"])
+        expect(is_cve(c["id"]), "CVE 編號")
+        out.append(rec("NVD", added, c["id"], "https://nvd.nist.gov/vuln/detail/" + c["id"], id=c["id"], **extra))
+    # 欄位改名時會整批讀不到，要算失敗而不是寫出空分數
+    if not any(r["cvss"] for r in out) or not any("automatable" in r for r in out):
+        raise ValueError(f"近 {SCORE_DAYS} 天的 {len(out)} 筆讀不到 CVSS 或 SSVC，格式可能改了")
+    return out, total
+
+
+EPSS_API = "https://api.first.org/data/v1/epss"
+EPSS_BATCH = 100  # API 一次最多回 100 筆
+EPSS_MIN = 0.9  # 剛列入的 CVE 可能還沒有分數；回得比這個比例少就當作漏收
+
+
+def epss_row(x, added):
+    cve = x["cve"]
+    for k in ("epss", "percentile"):
+        expect(isinstance(x[k], str) and re.fullmatch(r"0(\.\d+)?|1(\.0+)?", x[k], re.ASCII), f"EPSS {k}")
+    expect(isinstance(x["date"], str) and re.fullmatch(r"\d{4}-\d\d-\d\d", x["date"], re.ASCII), "EPSS 分數日期")
+    dt.date.fromisoformat(x["date"])  # 不存在的日期（例如 2 月 30 日）會丟 ValueError
+    return rec("FIRST EPSS", added[cve], cve, f"{EPSS_API}?cve={cve}", id=cve,
+               epss=x["epss"], percentile=x["percentile"], scored=x["date"])
+
+
+def epss(_):
+    """FIRST EPSS（未來 30 天被利用的機率）。自己抓一次 KEV 清單取近 90 天的 CVE，不靠 repo 裡的舊資料。"""
+    since = score_since()
+    added = {r["id"]: r["date"] for r in kev(None)[0] if r["date"] >= since}
+    ids, out = sorted(i for i in added if is_cve(i)), []
+    for i in range(0, len(ids), EPSS_BATCH):
+        d = json.loads(get(f"{EPSS_API}?cve={','.join(ids[i:i + EPSS_BATCH])}"))
+        if d["total"] > len(d["data"]):
+            raise ValueError(f"EPSS 只回 {len(d['data'])}/{d['total']} 筆")
+        out += [epss_row(x, added) for x in d["data"]]
+    got = len({r["id"] for r in out})
+    if not out or got < len(ids) * EPSS_MIN:
+        raise ValueError(f"EPSS 只回 {got}/{len(ids)} 筆")
+    return out, len(out)
+
+
 def cisa(_):
     """CISA 公告。ICS 公告的標題沒有編號，從網址補上（例：ICSA-26-335-01）。"""
     rows, n = feed("CISA", "https://www.cisa.gov/cybersecurity-advisories/all.xml")
@@ -427,10 +530,12 @@ def cisa(_):
     return rows, n
 
 
+TOPIC = re.compile(rules.SEC.pattern + "|" + rules.AI.pattern, re.I)  # 綜合科技媒體只留資安或 AI 標題
+
+
 def technews(_):
     """科技新報：全站 feed 只留資安或 AI 標題；AI 分類整個收。"""
-    keep = re.compile(rules.SEC.pattern + "|" + rules.AI.pattern, re.I)
-    a, n1 = feed("科技新報", "https://technews.tw/feed/", keep)
+    a, n1 = feed("科技新報", "https://technews.tw/feed/", TOPIC)
     b, n2 = feed("科技新報 AI", "https://technews.tw/category/ai/feed/")
     return list({r["id"]: r for r in a + b}.values()), n1 + n2  # 同一篇兩邊都有時以 AI 分類為準
 
@@ -460,6 +565,8 @@ SOURCES = {
     "tacert": ("official", tacert),
     "fsc": ("official", fsc),
     "kev": ("kev", kev),
+    "nvd": ("nvd", nvd),
+    "epss": ("epss", epss),
     "cna": ("news", lambda a: sitemap("中央社", "https://www.cna.com.tw/googlenewssitemap_fromremote_cfp.xml")),
     "udn": ("news", lambda a: sitemap("聯合新聞網", "https://udn.com/sitemap/gnews_contents/2/1")),
     "tvbs": ("news", lambda a: sitemap("TVBS", "https://news.tvbs.com.tw/sitemap/news-sitemap")),
@@ -478,6 +585,7 @@ SOURCES = {
     "csn": ("news", lambda a: feed("Cybersecurity News", "https://cybersecuritynews.com/feed/")),
     "isec": ("news", informationsecurity),
     "technews": ("news", technews),
+    "techorange": ("news", lambda a: feed("科技報橘", "https://techorange.com/feed/", TOPIC)),
     # AI
     "owasp_genai": ("news", lambda a: feed("OWASP GenAI", "https://genai.owasp.org/feed/", days=120)),
     "openai": ("news", lambda a: feed("OpenAI", "https://openai.com/news/rss.xml")),

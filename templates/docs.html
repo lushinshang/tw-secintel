@@ -39,7 +39,7 @@ th{color:var(--muted);font-weight:600}
   <div class="state"><span class="mono" id="built"></span><a href="index.html">回最新情資</a></div>
 </div></div>
 <div class="wrap doc">
-  <ul class="toc"><li><a href="#what">這是什麼</a></li><li><a href="#flow">資料怎麼走</a></li><li><a href="#when">更新時間</a></li><li><a href="#sources">收錄來源</a></li><li><a href="#rules">挑選規則</a></li><li><a href="#limits">資料限制</a></li><li><a href="#fix">更正與下架</a></li></ul>
+  <ul class="toc"><li><a href="#what">這是什麼</a></li><li><a href="#flow">資料怎麼走</a></li><li><a href="#when">更新時間</a></li><li><a href="#sources">收錄來源</a></li><li><a href="#rules">挑選規則</a></li><li><a href="#scores">漏洞分數</a></li><li><a href="#limits">資料限制</a></li><li><a href="#fix">更正與下架</a></li></ul>
 
   <h2 id="what">這是什麼</h2>
   <p>本站整理公開的資訊、資安與 AI 消息，只放日期、標題與原始連結。本站不研判是否為資安事件，內容以原公告、原報導為準。</p>
@@ -78,6 +78,14 @@ th{color:var(--muted);font-weight:600}
     <li>規則全文：<span id="rulelink"></span></li>
   </ul>
 
+  <h2 id="scores">漏洞分數</h2>
+  <ul>
+    <li>漏洞清單中近 90 天的 CISA KEV 項目附上第三方評估：CVSS（嚴重度）、SSVC 的「可自動化」與「技術影響」（CISA 的評估）、EPSS（FIRST 估計未來 30 天被利用的機率）。本站原樣引用、不研判，也不依分數排序或警示。</li>
+    <li>同一個漏洞可能有多個 CVSS 分數：每個評分者各列一個並標版本，「第三方」指 NVD、CISA-ADP 以外的提供者。沒有 v3 分數時才列 v4.0。</li>
+    <li>EPSS 每天變動，標籤括號內是分數日期。TWCERT/CC 通告沒有附分數。</li>
+    <li>出處：CVSS、SSVC 取自 NVD API；EPSS 取自 <span id="epsslink"></span>。<span lang="en">This product uses the NVD API but is not endorsed or certified by the NVD.</span></li>
+  </ul>
+
   <h2 id="limits">資料限制</h2>
   <ul>
     <li>則數反映收錄與揭露的多寡，不是事件件數；同一件事的多則公告或報導不會合併。</li>
@@ -98,6 +106,7 @@ const cell = (tr, text, cls) => { const td = document.createElement('td'); td.te
 const link = (u, t) => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t; return a; };
 $('built').textContent = `產生於 ${D.built.replace(/-/g, '/')}`;
 $('nsrc').textContent = `${D.sources.length} 個來源`;
+$('epsslink').append(link('https://www.first.org/epss/', 'FIRST EPSS'));
 $('times').textContent = `排定每天臺北時間 ${D.times.join('、')} 更新。`;
 const bad = D.sources.filter(s => s.ok === false);
 $('srcsum').textContent = `共 ${D.sources.length} 個來源；本頁產生時有 ${bad.length} 個收集失敗。`;
