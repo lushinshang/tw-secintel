@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>網站說明｜資訊資安情資彙整</title>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'; } catch (e) {}</script>
+<style>
+:root{--bg:#0e1621;--panel:#16212f;--raise:#1e2c3d;--line:#26364a;--ink:#e6edf5;--muted:#93a7bf;--link:#e6edf5;--accent:#4cc2ff;
+  --kev:#e66767;--mops:#3987e5;--official:#c98500;--news:#199e70;--warn:#ffc15c;--warnbg:#33270f;--ok:#3fbf8f;color-scheme:dark}
+:root[data-theme=light]{--bg:#eef1f5;--panel:#fff;--raise:#f4f6f9;--line:#d6dde7;--ink:#0f1b2a;--muted:#52637a;--link:#0f1b2a;--accent:#0b66ad;
+  --kev:#d03b3b;--mops:#2a78d6;--official:#b97800;--news:#0e8a62;--warn:#7a4b00;--warnbg:#fff1d6;--ok:#0e8a62;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+.mono,.date,.id{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 56px}
+a{color:var(--link);text-decoration:none;overflow-wrap:anywhere}
+a:hover{color:var(--accent);text-decoration:underline}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.col:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding-top:14px;padding-bottom:10px}
+h1{font-size:19px;margin:0;display:flex;align-items:center;gap:10px}
+h1 svg{width:22px;height:22px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.8}
+.state{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:13px;color:var(--muted)}
+.state i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
+.state i.bad{background:var(--warn)}
+.state button,.state a{color:var(--muted);text-decoration:underline;font-size:13px}
+nav{display:flex;width:100%;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav button,nav a{flex:none;white-space:nowrap;padding:5px 14px;border-radius:6px;color:var(--muted);text-decoration:none}
+nav button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:600}
+
+.state .stale{color:var(--warn);font-weight:600}
+.marks{margin:6px 0 0;padding-left:22px;font-size:12px}
+.alert{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:8px 12px;margin-top:12px;font-size:13px}
+h2{font-size:15px;margin:0}
+.section{margin:18px 0 8px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+
+/* 近 24 小時新增：一條分四格的訊號列 */
+.signal{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.signal button{text-align:left;padding:12px 14px;border-left:1px solid var(--line);border-top:3px solid var(--c)}
+.signal button:first-child{border-left:0}
+.signal button:hover{background:var(--raise)}
+.signal b{display:block;font-size:30px;line-height:1.25;font-variant-numeric:tabular-nums}
+.signal b.zero{color:var(--muted)}
+.signal span{display:block;font-size:13px;color:var(--muted)}
+.signal strong{display:block;font-size:14px;font-weight:600}
+.spark{display:flex;align-items:flex-end;gap:2px;height:28px;margin:8px 0 2px}
+.spark i{flex:1;background:var(--c);min-height:1px;border-radius:1px 1px 0 0;opacity:.85}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0}
+.panel>header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.panel>header h2::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:8px}
+.panel>header button{margin-left:auto;font-size:13px;color:var(--accent)}
+
+ul.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:9px 12px;border-top:1px solid var(--line)}
+.feed li:first-child{border-top:0}
+.feed li:hover{background:var(--raise)}
+.date{font-size:12px;color:var(--muted);padding-top:3px}
+.who{font-weight:600;margin-right:8px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:3px;font-size:12px;color:var(--muted)}
+.tag{border:1px solid var(--line);border-radius:4px;padding:0 6px;line-height:1.6}
+.tag.new{border-color:var(--accent);color:var(--accent)}
+.tag.hot{border-color:var(--kev);color:var(--kev)}
+.empty{padding:14px 12px;color:var(--muted);font-size:13px;margin:0}
+.more{display:block;width:100%;padding:9px;color:var(--accent);border-top:1px solid var(--line)}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.seg{display:flex;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px}
+.seg button{padding:3px 10px;border-radius:4px;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:600}
+input[type=search],select{font-size:14px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+input[type=search]{flex:1;min-width:180px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.card h2{margin-bottom:2px}
+.card .muted{margin:0 0 8px}
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--muted);font-size:11px}
+.col.pick{cursor:pointer}
+.col:hover .hit,.col.sel .hit{fill:var(--raise)}
+.col.sel .hit{stroke:var(--accent)}
+details summary{cursor:pointer;color:var(--accent);font-size:13px}
+.nums .sick{color:var(--warn)}
+.nums{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px;font-size:12px;color:var(--muted)}
+footer{margin-top:18px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:6px;font-size:12px;white-space:pre;display:none;z-index:9}
+
+@media (max-width:760px){
+  .signal{grid-template-columns:1fr 1fr}
+  .signal button:nth-child(3){border-left:0}
+  .grid{grid-template-columns:1fr}
+  .state{margin-left:0;width:100%}
+  nav{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
+  nav button,nav a{padding:5px 0;text-align:center}
+  .feed li{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:9px 10px}
+}
+
+.doc{max-width:860px}
+.doc h2{font-size:18px;margin:32px 0 8px}
+.doc p,.doc li{max-width:44em}
+.toc{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
+.toc a,.doc p a,.doc li a{text-decoration:underline}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.flow{display:block;width:100%;max-width:420px;margin:0 auto;height:auto}
+.flow rect{fill:var(--raise);stroke:var(--line)}
+.flow text{fill:var(--ink);font-size:14px}
+.flow .sm{fill:var(--muted);font-size:11px}
+.flow .pipe{stroke:var(--line);stroke-width:2;fill:none}
+.flow .run{stroke:var(--accent);stroke-width:3;fill:none;stroke-dasharray:4 10;stroke-linecap:round;animation:run 1.2s linear infinite}
+.flow .dot{fill:var(--accent);animation:fall 6s linear infinite}
+@keyframes run{to{stroke-dashoffset:-28}}
+@keyframes fall{0%{transform:translateY(0);opacity:0}5%,92%{opacity:1}100%{transform:translateY(404px);opacity:0}}
+.paused *{animation-play-state:paused!important}
+.pause{text-decoration:underline;color:var(--muted);font-size:13px;margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){.flow .run,.flow .dot{animation:none}.flow .dot,.pause{display:none}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+.sick{color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <h1>網站說明</h1>
+  <div class="state"><span class="mono" id="built"></span><a href="index.html">回最新情資</a></div>
+</div></div>
+<div class="wrap doc">
+  <ul class="toc"><li><a href="#what">這是什麼</a></li><li><a href="#flow">資料怎麼走</a></li><li><a href="#when">更新時間</a></li><li><a href="#sources">收錄來源</a></li><li><a href="#rules">挑選規則</a></li><li><a href="#scores">漏洞分數</a></li><li><a href="#limits">資料限制</a></li><li><a href="#fix">更正與下架</a></li></ul>
+
+  <h2 id="what">這是什麼</h2>
+  <p>本站整理公開的資訊、資安與 AI 消息，只放日期、標題與原始連結。本站不研判是否為資安事件，內容以原公告、原報導為準。</p>
+
+  <h2 id="flow">資料怎麼走</h2>
+  <div class="card" id="flowbox">
+    <button type="button" class="pause" id="pause" aria-pressed="false">暫停動畫</button>
+    <svg class="flow" viewBox="0 0 360 480" role="img" aria-labelledby="ft fd">
+      <title id="ft">資料流程</title>
+      <desc id="fd">公開來源的資料依序經過收集、挑選與排除、檢查、產生網頁，最後出現在本站。</desc>
+      <path class="pipe" d="M180 58V426"/><path class="run" d="M180 58V426"/>
+      <circle class="dot" cx="180" cy="40" r="6"/>
+      <g><rect x="60" y="12" width="240" height="52" rx="8"/><text x="180" y="34" text-anchor="middle">公開來源</text><text class="sm" x="180" y="52" text-anchor="middle" id="nsrc"></text></g>
+      <g><rect x="60" y="106" width="240" height="52" rx="8"/><text x="180" y="128" text-anchor="middle">定時收集</text><text class="sm" x="180" y="146" text-anchor="middle">只取日期、標題、連結</text></g>
+      <g><rect x="60" y="200" width="240" height="52" rx="8"/><text x="180" y="222" text-anchor="middle">挑選與排除</text><text class="sm" x="180" y="240" text-anchor="middle">公開的關鍵字規則</text></g>
+      <g><rect x="60" y="294" width="240" height="52" rx="8"/><text x="180" y="316" text-anchor="middle">自動檢查</text><text class="sm" x="180" y="334" text-anchor="middle">欄位白名單、格式與長度</text></g>
+      <g><rect x="60" y="416" width="240" height="52" rx="8"/><text x="180" y="438" text-anchor="middle">本站頁面</text><text class="sm" x="180" y="456" text-anchor="middle">連回原公告、原報導</text></g>
+    </svg>
+  </div>
+  <p class="muted">單一來源收集失敗時，其他來源照常更新，該來源沿用舊資料。</p>
+
+  <h2 id="when">更新時間</h2>
+  <p id="times"></p>
+  <p>排定時間不保證準時，實際更新時間請看首頁右上角。超過 18 小時沒有更新時，首頁會顯示警示。</p>
+
+  <h2 id="sources">收錄來源</h2>
+  <p class="muted" id="srcsum"></p>
+  <div class="card scroll"><table><thead><tr><th>來源</th><th>類別</th><th>地區</th><th>最後成功</th><th>本次筆數</th></tr></thead><tbody id="srcrows"></tbody></table></div>
+
+  <h2 id="rules">挑選與排除規則</h2>
+  <ul>
+    <li>公司重大訊息：主旨或內文命中公開的關鍵字規則才列入；「主旨明寫資安」是主旨直接出現資安用語的子集。</li>
+    <li>排除撞到「資安」二字的例行公告，例如公司名含資安的使用權資產、年報修訂、資安委員會人事、投資或增資資安公司。</li>
+    <li>主旨可能指名個人的重大訊息不公開。</li>
+    <li>新聞：依標題用語或來源屬性歸為資安或 AI，這不代表事件認定。</li>
+    <li>規則全文：<span id="rulelink"></span></li>
+  </ul>
+
+  <h2 id="scores">漏洞分數</h2>
+  <ul>
+    <li>漏洞清單中近 90 天的 CISA KEV 項目附上第三方評估：CVSS（嚴重度）、SSVC 的「可自動化」與「技術影響」（CISA 的評估）、EPSS（FIRST 估計未來 30 天被利用的機率）。本站原樣引用、不研判，也不依分數排序或警示。</li>
+    <li>同一個漏洞可能有多個 CVSS 分數：每個評分者各列一個並標版本，「第三方」指 NVD、CISA-ADP 以外的提供者。沒有 v3 分數時才列 v4.0。</li>
+    <li>EPSS 每天變動，標籤括號內是分數日期。TWCERT/CC 通告沒有附分數。</li>
+    <li>出處：CVSS、SSVC 取自 NVD API；EPSS 取自 <span id="epsslink"></span>。<span lang="en">This product uses the NVD API but is not endorsed or certified by the NVD.</span></li>
+  </ul>
+
+  <h2 id="limits">資料限制</h2>
+  <ul>
+    <li>則數反映收錄與揭露的多寡，不是事件件數；同一件事的多則公告或報導不會合併。</li>
+    <li>公司重大訊息自 2026-12-01 起取自證交所、櫃買開放資料，只含上市、上櫃公司，連結為觀測站首頁，需用代號與日期查詢。</li>
+    <li>新聞從本站開始收集後累積，較早的月份不完整。</li>
+    <li>資安人沒有發布日，顯示的是本站首次收到日；自由時報只收資安關鍵字搜尋結果。</li>
+    <li>以解析網頁取得的來源，對方改版時可能暫時收不到。</li>
+    <li>重訊年圖上的法規時間點引自其他網站的整理，本站未逐項查證。</li>
+  </ul>
+
+  <h2 id="fix">更正與下架</h2>
+  <p id="fixtext"></p>
+</div>
+<script>
+const D = {"built": "2026-12-05 20:04", "repo": "lushinshang/tw-secintel", "times": ["07:00", "11:00", "15:00", "19:00"], "sources": [{"name": "重大訊息（上市）", "kind": "公司重訊", "region": "臺灣", "ok": true, "last": "2026-12-05 20:01", "kept": 0}, {"name": "重大訊息（上櫃）", "kind": "公司重訊", "region": "臺灣", "ok": true, "last": "2026-12-05 20:01", "kept": 0}, {"name": "資安署月報", "kind": "官方資訊", "region": "臺灣", "ok": true, "last": "2026-12-05 20:01", "kept": 30}, {"name": "資安署通報統計", "kind": "官方統計", "region": "臺灣", "ok": true, "last": "2026-12-05 20:01", "kept": 76}, {"name": "資安院週報", "kind": "官方資訊", "region": "臺灣", "ok": true, "last": "2026-12-05 20:01", "kept": 73}, {"name": "TACERT", "kind": "官方資訊", "region": "臺灣", "ok": true, "last": "2026-12-05 20:01", "kept": 51}, {"name": "金管會裁罰 RSS", "kind": "官方資訊", "region": "臺灣", "ok": true, "last": "2026-12-05 20:01", "kept": 6}, {"name": "CISA KEV", "kind": "漏洞", "region": "國際", "ok": true, "last": "2026-12-05 20:01", "kept": 1814}, {"name": "NVD（CVSS、SSVC）", "kind": "漏洞分數", "region": "國際", "ok": true, "last": "2026-12-05 20:01", "kept": 119}, {"name": "FIRST EPSS", "kind": "漏洞分數", "region": "國際", "ok": true, "last": "2026-12-05 20:02", "kept": 119}, {"name": "中央社", "kind": "新聞", "region": "臺灣", "ok": true, "last": "2026-12-05 20:02", "kept": 128}, {"name": "聯合新聞網", "kind": "新聞", "region": "臺灣", "ok": true, "last": "2026-12-05 20:02", "kept": 86}, {"name": "TVBS", "kind": "新聞", "region": "臺灣", "ok": true, "last": "2026-12-05 20:02", "kept": 51}, {"name": "NOWnews", "kind": "新聞", "region": "臺灣", "ok": true, "last": "2026-12-05 20:02", "kept": 50}, {"name": "iThome", "kind": "新聞", "region": "臺灣", "ok": true, "last": "2026-12-05 20:02", "kept": 42}, {"name": "自由時報", "kind": "新聞", "region": "臺灣", "ok": true, "last": "2026-12-05 20:02", "kept": 47}, {"name": "CISA 公告", "kind": "官方資訊", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 15}, {"name": "TWCERT/CC 漏洞通告", "kind": "官方資訊", "region": "臺灣", "ok": true, "last": "2026-12-05 20:04", "kept": 8}, {"name": "Unit 42", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 10}, {"name": "Cisco Talos", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 6}, {"name": "CrowdStrike", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 10}, {"name": "趨勢科技部落格", "kind": "新聞", "region": "臺灣", "ok": true, "last": "2026-12-05 20:04", "kept": 12}, {"name": "BleepingComputer", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 15}, {"name": "The Hacker News", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 50}, {"name": "Cybersecurity News", "kind": "新聞", "region": "國際", "ok": false, "last": "2026-12-05 19:19", "kept": 10}, {"name": "資安人", "kind": "新聞", "region": "臺灣", "ok": true, "last": "2026-12-05 20:04", "kept": 5}, {"name": "科技新報", "kind": "新聞", "region": "臺灣", "ok": true, "last": "2026-12-05 20:04", "kept": 43}, {"name": "科技報橘", "kind": "新聞", "region": "臺灣", "ok": true, "last": "2026-12-05 20:04", "kept": 15}, {"name": "OWASP GenAI", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 2}, {"name": "OpenAI", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 25}, {"name": "OpenAI 開發者部落格", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 10}, {"name": "Anthropic", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 51}, {"name": "Google DeepMind", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 4}, {"name": "Google AI", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 7}, {"name": "Hugging Face", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 17}, {"name": "MIT Technology Review", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 10}, {"name": "NIST", "kind": "新聞", "region": "國際", "ok": true, "last": "2026-12-05 20:04", "kept": 2}]};
+const $ = id => document.getElementById(id);
+const cell = (tr, text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.append(td); };
+const link = (u, t) => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t; return a; };
+$('built').textContent = `產生於 ${D.built.replace(/-/g, '/')}`;
+$('nsrc').textContent = `${D.sources.length} 個來源`;
+$('epsslink').append(link('https://www.first.org/epss/', 'FIRST EPSS'));
+$('times').textContent = `排定每天臺北時間 ${D.times.join('、')} 更新。`;
+const bad = D.sources.filter(s => s.ok === false);
+$('srcsum').textContent = `共 ${D.sources.length} 個來源；本頁產生時有 ${bad.length} 個收集失敗。`;
+D.sources.forEach(s => {
+  const tr = document.createElement('tr');
+  cell(tr, s.name); cell(tr, s.kind); cell(tr, s.region);
+  cell(tr, (s.ok === false ? '本次失敗；' : '') + (s.last || '尚無'), s.ok === false ? 'sick' : '');
+  cell(tr, s.ok ? String(s.kept) : '—');
+  $('srcrows').append(tr);
+});
+if (D.repo) {
+  $('rulelink').append(link(`https://github.com/${D.repo}/blob/main/rules.py`, 'rules.py'));
+  $('fixtext').append('內容有誤或需要下架，請', link(`https://github.com/${D.repo}/issues`, '開 GitHub issue'), '，7 天內處理。');
+} else {
+  $('rulelink').textContent = 'rules.py';
+  $('fixtext').textContent = '內容有誤或需要下架，請聯絡維護者，7 天內處理。';
+}
+$('pause').onclick = () => { const p = $('flowbox').classList.toggle('paused'); $('pause').setAttribute('aria-pressed', p); $('pause').textContent = p ? '播放動畫' : '暫停動畫'; };
+</script>
+</body>
+</html>
