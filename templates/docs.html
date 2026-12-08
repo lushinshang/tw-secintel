@@ -2,9 +2,13 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="index, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>網站說明｜資訊資安情資彙整</title>
+<title>資訊資安情資彙整｜網站說明</title>
+<meta name="description" content="整理臺灣與國際公開的資訊、資安與 AI 消息，只收錄日期、標題與原始連結。本站不研判是否為資安事件，內容以原公告與原報導為準。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="資訊資安情資彙整｜網站說明">
+<meta property="og:description" content="整理公開的臺灣與國際資訊、資安與 AI 消息，只收錄日期、標題與原始連結，不研判是否為資安事件。">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'; } catch (e) {}</script>
 <style>
 /*STYLE*/
@@ -31,14 +35,34 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--muted);font-weight:600}
 .sick{color:var(--warn)}
+.hero{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--accent);border-radius:8px;padding:18px 20px;margin:18px 0 6px}
+.hero h2{font-size:22px;margin:0 0 8px}
+.hero p{margin:0 0 14px;color:var(--muted)}
+.cta{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;min-height:38px;padding:7px 14px;border-radius:6px;font-size:14px;text-decoration:none}
+.btn-p{background:var(--accent);color:#0e1621;font-weight:600}
+:root[data-theme=light] .btn-p{color:#fff}
+.btn-p:hover{opacity:.9;color:#0e1621;text-decoration:none}
+:root[data-theme=light] .btn-p:hover{color:#fff}
+.btn-s{border:1px solid var(--line);color:var(--ink)}
+.btn-s:hover{background:var(--raise);text-decoration:none}
 </style>
 </head>
 <body>
 <div class="top"><div class="wrap">
-  <h1>網站說明</h1>
-  <div class="state"><span class="mono" id="built"></span><a href="index.html">回最新情資</a></div>
+  <h1>資訊資安情資彙整｜網站說明</h1>
+  <div class="state"><span class="mono" id="built"></span><a href="index.html">前往最新情資</a><button id="theme" type="button"></button></div>
 </div></div>
 <div class="wrap doc">
+  <section class="hero" aria-label="網站入口">
+    <h2>資訊資安情資彙整</h2>
+    <p>整理公開的臺灣與國際資訊、資安與 AI 消息，只收錄日期、標題與原始連結。本站不研判是否為資安事件，內容以原公告、原報導為準。</p>
+    <div class="cta">
+      <a class="btn btn-p" href="index.html">查看最新情資 →</a>
+      <a class="btn btn-s" href="index2.html">資料敘事</a>
+      <a class="btn btn-s" href="history.html">歷史查詢</a>
+    </div>
+  </section>
   <ul class="toc"><li><a href="#what">這是什麼</a></li><li><a href="#flow">資料怎麼走</a></li><li><a href="#when">更新時間</a></li><li><a href="#sources">收錄來源</a></li><li><a href="#rules">挑選規則</a></li><li><a href="#scores">漏洞分數</a></li><li><a href="#limits">資料限制</a></li><li><a href="#fix">更正與下架</a></li></ul>
 
   <h2 id="what">這是什麼</h2>
@@ -125,6 +149,9 @@ if (D.repo) {
   $('fixtext').textContent = '內容有誤或需要下架，請聯絡維護者，7 天內處理。';
 }
 $('pause').onclick = () => { const p = $('flowbox').classList.toggle('paused'); $('pause').setAttribute('aria-pressed', p); $('pause').textContent = p ? '播放動畫' : '暫停動畫'; };
+const themeLabel = () => $('theme').textContent = document.documentElement.dataset.theme === 'light' ? '深色模式' : '淺色模式';
+$('theme').onclick = () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch (e) {} themeLabel(); };
+themeLabel();
 </script>
 </body>
 </html>
