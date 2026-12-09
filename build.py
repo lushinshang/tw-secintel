@@ -21,7 +21,7 @@ NAMES = {"mops_sii": "重大訊息（上市）", "mops_otc": "重大訊息（上
          "nics": "資安院週報", "tacert": "TACERT", "fsc": "金管會裁罰 RSS", "kev": "CISA KEV", "nvd": "NVD（CVSS、SSVC）", "epss": "FIRST EPSS", "cna": "中央社",
          "udn": "聯合新聞網", "tvbs": "TVBS", "nownews": "NOWnews", "ithome": "iThome", "ltn": "自由時報",
          "cisa": "CISA 公告", "twcert": "TWCERT/CC 漏洞通告", "unit42": "Unit 42", "talos": "Cisco Talos",
-         "crowdstrike": "CrowdStrike", "trendtw": "趨勢科技部落格", "bleeping": "BleepingComputer", "thn": "The Hacker News",
+         "crowdstrike": "CrowdStrike", "zerowire": "Cloudflare Zero Wire", "trendtw": "趨勢科技部落格", "bleeping": "BleepingComputer", "thn": "The Hacker News",
          "csn": "Cybersecurity News", "isec": "資安人", "technews": "科技新報", "techorange": "科技報橘", "owasp_genai": "OWASP GenAI", "openai": "OpenAI", "anthropic": "Anthropic",
          "openai_dev": "OpenAI 開發者部落格",
          "deepmind": "Google DeepMind", "googleai": "Google AI", "huggingface": "Hugging Face", "mittr": "MIT Technology Review",
@@ -33,7 +33,7 @@ SOURCE_INFO = {
     "mops_sii": (_TW, _API), "mops_otc": (_TW, _API), "acs": (_TW, _WEB), "acs_stats": (_TW, _API), "nics": (_TW, _API),
     "tacert": (_TW, _WEB), "fsc": (_TW, _RSS), "kev": (_GL, _API), "nvd": (_GL, _API), "epss": (_GL, _API), "cna": (_TW, _MAP), "udn": (_TW, _MAP), "tvbs": (_TW, _MAP),
     "nownews": (_TW, _MAP), "ithome": (_TW, _RSS), "ltn": (_TW, _WEB), "cisa": (_GL, _RSS), "twcert": (_TW, _RSS),
-    "unit42": (_GL, _RSS), "talos": (_GL, _RSS), "crowdstrike": (_GL, _RSS), "trendtw": (_TW, _RSS), "bleeping": (_GL, _RSS),
+    "unit42": (_GL, _RSS), "talos": (_GL, _RSS), "crowdstrike": (_GL, _RSS), "zerowire": (_GL, _RSS), "trendtw": (_TW, _RSS), "bleeping": (_GL, _RSS),
     "thn": (_GL, _RSS), "csn": (_GL, _RSS), "isec": (_TW, _WEB), "technews": (_TW, _RSS), "techorange": (_TW, _RSS), "owasp_genai": (_GL, _RSS),
     "openai": (_GL, _RSS), "openai_dev": (_GL, _WEB), "anthropic": (_GL, _WEB), "deepmind": (_GL, _RSS),
     "googleai": (_GL, _RSS), "huggingface": (_GL, _RSS), "mittr": (_GL, _RSS), "nist": (_GL, _RSS),
@@ -41,10 +41,10 @@ SOURCE_INFO = {
 KIND_NAMES = {"mops": "公司重訊", "official": "官方資訊", "stats": "官方統計", "kev": "漏洞", "nvd": "漏洞分數", "epss": "漏洞分數", "news": "新聞"}
 TWCERT = "TWCERT/CC 漏洞通告"  # 漏洞警示頁與 KEV 並列
 # 國際來源（供前端「臺灣／國際」切換）
-INTL = {"Unit 42", "Cisco Talos", "CrowdStrike", "BleepingComputer", "The Hacker News", "Cybersecurity News", "OWASP GenAI",
+INTL = {"Unit 42", "Cisco Talos", "CrowdStrike", "Cloudflare Zero Wire", "BleepingComputer", "The Hacker News", "Cybersecurity News", "OWASP GenAI",
         "OpenAI", "OpenAI Developers", "Anthropic", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review", "NIST"}
 # 整站都談資安／AI 的來源：不再逐則比對關鍵字（英文標題也不適用中文關鍵字）
-SEC_SITES = {"Unit 42", "Cisco Talos", "CrowdStrike", "趨勢科技", "BleepingComputer", "The Hacker News", "Cybersecurity News",
+SEC_SITES = {"Unit 42", "Cisco Talos", "CrowdStrike", "Cloudflare Zero Wire", "趨勢科技", "BleepingComputer", "The Hacker News", "Cybersecurity News",
              "資安人", "OWASP GenAI", "iThome 資安"}
 AI_SITES = {"科技新報 AI", "OWASP GenAI", "OpenAI", "OpenAI Developers", "Anthropic", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review"}
 

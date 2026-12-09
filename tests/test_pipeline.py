@@ -336,6 +336,32 @@ class Pipeline(unittest.TestCase):
         import build
         self.assertIn("iThome 資安", build.SEC_SITES)
 
+    def test_zerowire_rss_with_html_content_and_flags(self):
+        rss = (
+            '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">'
+            "<channel><item>"
+            "<title>Sample Zero Wire Advisory</title>"
+            "<link>https://radar.cloudflare.com/zero-wire/sample-rce</link>"
+            '<guid isPermaLink="false">sample-rce@2026-12-08</guid>'
+            "<pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>"
+            '<content:encoded><![CDATA[<p>Details <a href="https://example.com/ref">ref</a></p>]]></content:encoded>'
+            "</item></channel></rss>"
+        )
+        real = collect.get
+        collect.get = lambda *a, **k: rss
+        try:
+            rows, parsed = collect.feed("Cloudflare Zero Wire", "https://radar.cloudflare.com/zero-wire/rss", days=3650)
+        finally:
+            collect.get = real
+        self.assertEqual(parsed, 1)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["url"], "https://radar.cloudflare.com/zero-wire/sample-rce")
+        self.assertEqual(rows[0]["date"], "2026-12-08")
+        self.assertEqual(rows[0]["source"], "Cloudflare Zero Wire")
+        import build
+        self.assertEqual(build.news_flags("Cloudflare Zero Wire", "Sample issue"), (True, False))
+        self.assertIn("Cloudflare Zero Wire", build.INTL)
+
 
 if __name__ == "__main__":
     unittest.main()

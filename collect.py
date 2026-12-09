@@ -579,6 +579,7 @@ SOURCES = {
     "unit42": ("news", lambda a: feed("Unit 42", "https://unit42.paloaltonetworks.com/feed/")),
     "talos": ("news", lambda a: feed("Cisco Talos", "https://blog.talosintelligence.com/rss/")),
     "crowdstrike": ("news", lambda a: feed("CrowdStrike", "https://www.crowdstrike.com/en-us/blog/feed")),
+    "zerowire": ("news", lambda a: feed("Cloudflare Zero Wire", "https://radar.cloudflare.com/zero-wire/rss", days=120)),
     "trendtw": ("news", lambda a: feed("趨勢科技", "https://blog.trendmicro.com.tw/?feed=rss2", days=60)),
     "bleeping": ("news", lambda a: feed("BleepingComputer", "https://www.bleepingcomputer.com/feed/")),
     "thn": ("news", lambda a: feed("The Hacker News", "https://feeds.feedburner.com/TheHackersNews")),
