@@ -230,6 +230,32 @@ def advisory_row(r, vendors):
     return item
 
 
+def cve_xref(data, since, today):
+    """跨近 90 天 kev、official、news 聚合同一 CVE 的公開來源；每來源留最新一則，只留跨 2 個以上來源者。"""
+    today_s = today.isoformat()
+    by_cve = {}
+    for kind in ("kev", "official", "news"):
+        for r in load(data, kind, since):
+            if r["date"] > today_s:
+                continue
+            cves = [r["id"]] if kind == "kev" and collect.is_cve(r["id"]) else (r.get("cves") or [])
+            for c in cves:
+                if not collect.is_cve(c):
+                    continue
+                bucket = by_cve.setdefault(c, {})
+                prev = bucket.get(r["source"])
+                if not prev or r["date"] > prev["d"]:
+                    bucket[r["source"]] = {"s": r["source"], "d": r["date"], "t": r["title"], "u": r["url"]}
+    out = []
+    for c, srcs in by_cve.items():
+        if len(srcs) < 2:
+            continue
+        refs = sorted(srcs.values(), key=lambda x: (x["d"], x["s"]), reverse=True)
+        pick = srcs.get("CISA KEV") or srcs.get("Cloudflare Zero Wire") or refs[0]
+        out.append({"c": c, "d": refs[0]["d"], "t": pick["t"], "k": "CISA KEV" in srcs, "r": refs})
+    return sorted(out, key=lambda x: (x["d"], len(x["r"]), x["c"]), reverse=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.join(ROOT, "data"))
@@ -269,6 +295,7 @@ def main():
         "kev": [{"d": r["date"], "s": r["vendor"], "p": r["product"], "t": r["title"], "u": r["url"], "c": r["id"],
                  "r": r.get("ransomware", False), "w": r["vendor"] in vendors, "n": r.get("seen", ""),
                  **scores.get(r["id"], {})} for r in load(a.data, "kev", ago(90))],
+        "xref": cve_xref(a.data, ago(90), today),
         "kevm": kevm,
         "kevmw": kevmw,
         "wcnt": len(aliases),

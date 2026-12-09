@@ -549,6 +549,41 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(dict(built["kevm"])[prev_m], 1)
         self.assertEqual(dict(built["kevmw"])[prev_m], 1)
 
+    def test_build_outputs_cross_source_cve_xref(self):
+        today = dt.datetime.now(collect.TPE).date()
+        ago = lambda n: (today - dt.timedelta(days=n)).isoformat()
+        d = sandbox()
+        put(d, [
+            {"kind": "kev", "id": "CVE-2026-111497", "date": ago(20), "source": "CISA KEV", "title": "KEV Title",
+             "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-111497", "vendor": "Google", "product": "Brotli", "ransomware": False},
+            {"kind": "news", "id": "https://zw/1", "date": ago(25), "source": "Cloudflare Zero Wire", "title": "ZW Title",
+             "url": "https://zw/1", "cves": ["CVE-2026-111497", "CVE-2026-123007"]},
+            {"kind": "official", "id": "https://cisco/1", "date": ago(10), "source": "Cisco PSIRT", "title": "Old Cisco",
+             "url": "https://cisco/1", "cves": ["CVE-2026-123007"]},
+            {"kind": "official", "id": "https://cisco/2", "date": ago(2), "source": "Cisco PSIRT", "title": "New Cisco",
+             "url": "https://cisco/2", "cves": ["CVE-2026-123007"]},
+            {"kind": "official", "id": "https://syn/1", "date": ago(1), "source": "Synology", "title": "Single source",
+             "url": "https://syn/1", "cves": ["CVE-2026-99999"]},
+            {"kind": "kev", "id": "CVE-2026-88888", "date": ago(95), "source": "CISA KEV", "title": "Expired KEV",
+             "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-88888", "vendor": "Synology", "product": "DSM", "ransomware": False},
+            {"kind": "official", "id": "https://syn/old", "date": ago(95), "source": "Synology", "title": "Expired Synology",
+             "url": "https://syn/old", "cves": ["CVE-2026-88888"]},
+        ])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        self.assertEqual(run(d, "check.py").returncode, 0)
+        self.assertEqual(run(d, "build.py").returncode, 0)
+        page = read(os.path.join(d, "_site", "index.html"))
+        data_line = next(l for l in page.splitlines() if l.startswith("const D = "))
+        built = json.loads(data_line[len("const D = "):-1])
+        self.assertEqual([x["c"] for x in built["xref"]], ["CVE-2026-123007", "CVE-2026-111497"])
+        xref = {x["c"]: x for x in built["xref"]}
+        self.assertEqual((xref["CVE-2026-111497"]["k"], xref["CVE-2026-111497"]["t"]), (True, "KEV Title"))
+        self.assertEqual([r["s"] for r in xref["CVE-2026-111497"]["r"]], ["CISA KEV", "Cloudflare Zero Wire"])
+        self.assertEqual((xref["CVE-2026-123007"]["k"], xref["CVE-2026-123007"]["t"], xref["CVE-2026-123007"]["d"]),
+                         (False, "ZW Title", ago(2)))
+        self.assertEqual([(r["s"], r["d"], r["t"]) for r in xref["CVE-2026-123007"]["r"]],
+                         [("Cisco PSIRT", ago(2), "New Cisco"), ("Cloudflare Zero Wire", ago(25), "ZW Title")])
+
 
 if __name__ == "__main__":
     unittest.main()

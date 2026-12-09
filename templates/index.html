@@ -67,9 +67,9 @@ const summary = () => {
   const span = rows => { const ds = rows.map(x => x.d).sort(); return ds.length ? `${ds[0]} 至 ${ds[ds.length - 1]}` : '無資料'; };
   return `本頁收錄：公司重訊 ${D.mops.length} 則（${span(D.mops)}）、官方資訊 ${D.official.length} 則（近 90 天）、新聞 ${D.news.filter(x => x.sec || x.ai).length} 則（近 14 天）、漏洞 ${vulns().length} 筆（近 90 天）；更新 ${D.built.replace(/-/g, '/')}。`;
 };
-const state = {view: 'home', topic: '資安或AI', region: '全部', source: '全部', tier: 'A', scope: '全部', kevScope: '全部', q: '', limit: 60, period: null};
+const state = {view: 'home', topic: '資安或AI', region: '全部', source: '全部', tier: 'A', scope: '全部', kevScope: '全部', xrefOpen: false, q: '', limit: 60, period: null};
 
-function go(view) { state.view = view; state.limit = 60; state.source = '全部'; state.region = '全部'; state.period = null; state.q = ''; $('q').value = ''; scrollTo(0, 0); draw(); }
+function go(view) { state.view = view; state.limit = 60; state.source = '全部'; state.region = '全部'; state.period = null; state.xrefOpen = false; state.q = ''; $('q').value = ''; scrollTo(0, 0); draw(); }
 function seg(box, options, key) {
   box.replaceChildren(...options.map(([value, label]) =>
     el('button', {type: 'button', 'aria-pressed': state[key] === value, onclick: () => { state[key] = value; state.limit = 60; if (key === 'tier') state.period = null; if (key === 'topic' || key === 'region') state.source = '全部'; draw(); }}, label)));
@@ -102,6 +102,27 @@ function feed(items) {
   const shown = items.slice(0, state.limit);
   return [el('section', {class: 'panel'}, el('ul', {class: 'feed'}, ...shown.map(row)),
     items.length > shown.length && el('button', {type: 'button', class: 'more', onclick: () => { state.limit += 100; draw(); }}, `顯示更多（還有 ${items.length - shown.length} 則）`))];
+}
+
+function xrefPanel(q) {
+  let list = D.xref || [];
+  if (state.source !== '全部') list = list.filter(x => x.r.some(r => r.s === state.source));
+  if (q) list = list.filter(x => norm([x.c, x.t, ...x.r.flatMap(r => [r.s, r.t])].filter(Boolean).join(' ')).includes(norm(q)));
+  if (!list.length) return null;
+  const items = list.map(x => {
+    const links = x.r.map(r => { const a = link(r.u, `${short(r.s)} ${r.d.slice(5).replace('-', '/')}`); a.title = r.t; return a; });
+    return el('li', {}, el('time', {class: 'date', datetime: x.d, title: x.d}, x.d.slice(5).replace('-', '/')),
+      el('div', {},
+        el('div', {class: 'meta', style: 'margin-top:0'}, el('span', {class: 'id', style: 'font-weight:600;color:var(--ink)'}, x.c), el('span', {class: 'tag'}, `${x.r.length} 個來源`), x.k && el('span', {class: 'tag'}, 'KEV')),
+        el('div', {class: 'xref-title'}, x.t),
+        el('div', {class: 'xref-links'}, ...links)));
+  });
+  const box = el('details', {class: 'panel xref', ontoggle: () => { state.xrefOpen = box.open; }},
+    el('summary', {}, `同一 CVE 的公開來源對照（${list.length} 個 CVE 跨 2 個以上來源）`),
+    el('p', {class: 'xref-note'}, '僅統計近 90 天內明列 CVE 編號且出現在 2 個以上來源的項目（每來源顯示最新一則連結）；公告則數與去重 CVE 數分開計算。註：Microsoft MSRC 本即依 Cloudflare Zero Wire 或近期 KEV 篩選，兩者重疊不屬獨立佐證。'),
+    el('ul', {class: 'feed'}, ...items));
+  if (state.xrefOpen) box.open = true;
+  return box;
 }
 
 // 近 14 天（依項目日期），迄日為產頁日
@@ -270,7 +291,7 @@ function draw() {
   }
   const q = state.q.trim();
   if (q) items = items.filter(x => norm([x.o, ...(Array.isArray(x.c) ? x.c : [x.c]), x.s, x.p, x.t].filter(Boolean).join(' ')).includes(norm(q)));
-  $('list').replaceChildren(...feed(items));
+  $('list').replaceChildren(...(v === 'kev' ? [xrefPanel(q)].filter(Boolean) : []), ...feed(items));
 }
 
 // 逾期在開頁當下計算：排程停掉時頁面不會重產，產頁時算的結果會一直顯示正常

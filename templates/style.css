@@ -81,6 +81,12 @@ svg.chart{display:block;width:100%;height:auto;overflow:visible}
 .col:hover .hit,.col.sel .hit{fill:var(--raise)}
 .col.sel .hit{stroke:var(--accent)}
 details summary{cursor:pointer;color:var(--accent);font-size:13px}
+.xref{margin-bottom:12px}
+.xref>summary{padding:10px 12px;font-weight:600;color:var(--ink)}
+.xref-note{padding:8px 12px;margin:0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.xref-title{margin:2px 0 4px;overflow-wrap:anywhere}
+.xref-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12px}
+.xref-links a{border:1px solid var(--line);border-radius:4px;padding:1px 7px;background:var(--raise);white-space:nowrap}
 .nums .sick{color:var(--warn)}
 .nums{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px;font-size:12px;color:var(--muted)}
 footer{margin-top:18px}
