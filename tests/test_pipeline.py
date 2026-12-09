@@ -519,6 +519,36 @@ class Pipeline(unittest.TestCase):
         src_regions = {n: r for n, r, _ in build.story(os.path.join(d, "data"), today)["sources"]}
         self.assertEqual((src_regions["Microsoft MSRC"], src_regions["Synology"]), ("國際", "臺灣"))
 
+    def test_build_outputs_kev_monthly_watchlist_counts(self):
+        today = dt.datetime.now(collect.TPE).date()
+        today_s = today.isoformat()
+        prev_day = (today.replace(day=1) - dt.timedelta(days=1)).isoformat()
+        this_m, prev_m = today_s[:7], prev_day[:7]
+        d = sandbox()
+        with open(os.path.join(d, "watchlist.csv"), "w", encoding="utf-8-sig") as f:
+            f.write("類別,vendorProject,product,常見產品,加入原因,KEV累計,KEV2026,最近加入日,別名,原廠公告源\n"
+                    "OS,Microsoft,*,Win,常用,1,1,2026-12-01,微軟,\n"
+                    "Net,Cisco,*,IOS,常用,1,1,2026-12-01,思科,\n")
+        kev_base = {"kind": "kev", "source": "CISA KEV", "title": "t", "product": "p", "ransomware": False}
+        put(d, [
+            {**kev_base, "id": "CVE-2026-1", "date": today_s, "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-1", "vendor": "Microsoft"},
+            {**kev_base, "id": "CVE-2026-2", "date": today_s, "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-2", "vendor": "OtherVendor"},
+            {**kev_base, "id": "CVE-2026-3", "date": prev_day, "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-3", "vendor": "Cisco"},
+        ])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        self.assertEqual(run(d, "build.py").returncode, 0)
+        page = read(os.path.join(d, "_site", "index.html"))
+        data_line = next(l for l in page.splitlines() if l.startswith("const D = "))
+        built = json.loads(data_line[len("const D = "):-1])
+        self.assertEqual(built["wcnt"], 2)
+        self.assertEqual(len(built["kevm"]), 24)
+        self.assertEqual(len(built["kevmw"]), 24)
+        self.assertEqual([m for m, _ in built["kevm"]], [m for m, _ in built["kevmw"]])
+        self.assertEqual(dict(built["kevm"])[this_m], 2)
+        self.assertEqual(dict(built["kevmw"])[this_m], 1)
+        self.assertEqual(dict(built["kevm"])[prev_m], 1)
+        self.assertEqual(dict(built["kevmw"])[prev_m], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

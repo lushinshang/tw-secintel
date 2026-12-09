@@ -254,6 +254,9 @@ def main():
         news.append(item)
     official = load(a.data, "official", ago(90))
     scores = vuln_scores(a.data, ago(90))
+    kev_all = load(a.data, "kev")
+    kevm = monthly(kev_all, today)
+    kevmw = [[m, sum(r["date"].startswith(m) and r["vendor"] in vendors for r in kev_all)] for m, _ in kevm]
     data = {
         "built": now.strftime("%Y-%m-%d %H:%M"),
         "repo": a.repo,
@@ -266,7 +269,9 @@ def main():
         "kev": [{"d": r["date"], "s": r["vendor"], "p": r["product"], "t": r["title"], "u": r["url"], "c": r["id"],
                  "r": r.get("ransomware", False), "w": r["vendor"] in vendors, "n": r.get("seen", ""),
                  **scores.get(r["id"], {})} for r in load(a.data, "kev", ago(90))],
-        "kevm": monthly(load(a.data, "kev"), today),
+        "kevm": kevm,
+        "kevmw": kevmw,
+        "wcnt": len(aliases),
         "stats": sorted(([r["id"], r["count"]] for r in load(a.data, "stats")))[-24:],
         "status": status_rows(a.data),
     }
