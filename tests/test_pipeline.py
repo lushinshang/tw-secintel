@@ -344,23 +344,72 @@ class Pipeline(unittest.TestCase):
             "<link>https://radar.cloudflare.com/zero-wire/sample-rce</link>"
             '<guid isPermaLink="false">sample-rce@2026-12-08</guid>'
             "<pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>"
-            '<content:encoded><![CDATA[<p>Details <a href="https://example.com/ref">ref</a></p>]]></content:encoded>'
+            '<content:encoded><![CDATA[<h2>Details</h2><p>cve-2026-88771 and CVE-2026-88771</p>'
+            '<p>Ignore XCVE-2026-99999; keep <a href="https://example.com/CVE-2026-142748">ref</a></p>]]></content:encoded>'
+            "</item><item>"
+            "<title>No CVE Advisory</title>"
+            "<link>https://radar.cloudflare.com/zero-wire/no-cve</link>"
+            "<pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>"
+            "<description>No identifier here.</description>"
             "</item></channel></rss>"
         )
         real = collect.get
         collect.get = lambda *a, **k: rss
         try:
-            rows, parsed = collect.feed("Cloudflare Zero Wire", "https://radar.cloudflare.com/zero-wire/rss", days=3650)
+            rows, parsed = collect.feed("Cloudflare Zero Wire", "https://radar.cloudflare.com/zero-wire/rss", days=3650, cves=True)
+            plain, _ = collect.feed("Cloudflare Zero Wire", "https://radar.cloudflare.com/zero-wire/rss", days=3650)
         finally:
             collect.get = real
-        self.assertEqual(parsed, 1)
-        self.assertEqual(len(rows), 1)
+        self.assertEqual(parsed, 2)
+        self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0]["url"], "https://radar.cloudflare.com/zero-wire/sample-rce")
         self.assertEqual(rows[0]["date"], "2026-12-08")
+        self.assertEqual(rows[0]["title"], "Sample Zero Wire Advisory")
         self.assertEqual(rows[0]["source"], "Cloudflare Zero Wire")
+        self.assertEqual(rows[0]["cves"], ["CVE-2026-88771", "CVE-2026-142748"])
+        self.assertNotIn("cves", rows[1])
+        self.assertNotIn("cves", plain[0])
         import build
         self.assertEqual(build.news_flags("Cloudflare Zero Wire", "Sample issue"), (True, False))
         self.assertIn("Cloudflare Zero Wire", build.INTL)
+
+    def test_news_cves_roundtrip_preserves_seen_and_builds_page(self):
+        today = dt.datetime.now(collect.TPE).date()
+        yesterday = (today - dt.timedelta(days=1)).isoformat()
+        today_s = today.isoformat()
+        d = sandbox()
+        base = {**NEWS, "source": "Cloudflare Zero Wire", "title": ".NET flaw"}
+        other = {**NEWS, "id": "https://a/2", "url": "https://a/2", "date": today_s, "title": "純新聞"}
+        put(d, [{**base, "date": yesterday, "seen": f"{yesterday} 07:00"}, other])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        put(d, [{**base, "date": today_s, "seen": f"{today_s} 11:00", "cves": ["CVE-2026-142748"]}, other])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        news_dir = os.path.join(d, "data", "news")
+        stored = {r["id"]: r for p in os.listdir(news_dir) for l in read(os.path.join(news_dir, p)).splitlines() for r in [json.loads(l)]}
+        self.assertEqual(stored[base["id"]]["date"], yesterday)
+        self.assertEqual(stored[base["id"]]["seen"], f"{yesterday} 07:00")
+        self.assertEqual(stored[base["id"]]["cves"], ["CVE-2026-142748"])
+        self.assertNotIn("cves", stored[other["id"]])
+        self.assertEqual(run(d, "check.py").returncode, 0)
+        self.assertEqual(run(d, "build.py").returncode, 0)
+        page = read(os.path.join(d, "_site", "index.html"))
+        data_line = next(l for l in page.splitlines() if l.startswith("const D = "))
+        built_news = {x["u"]: x for x in json.loads(data_line[len("const D = "):-1])["news"]}
+        self.assertEqual(built_news[base["url"]]["c"], ["CVE-2026-142748"])
+        self.assertNotIn("c", built_news[other["url"]])
+
+    def test_invalid_cves_rejected_by_export_and_check(self):
+        bad_values = [[], "CVE-2026-1", ["not-a-cve"], ["CVE-2026-1", 123]]
+        d = sandbox()
+        put(d, [{**NEWS, "id": f"https://a/{i}", "url": f"https://a/{i}", "cves": val} for i, val in enumerate(bad_values)])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        self.assertFalse(os.path.exists(os.path.join(d, "data", "news")))
+        for val in bad_values:
+            root = tempfile.mkdtemp()
+            os.mkdir(os.path.join(root, "news"))
+            with open(os.path.join(root, "news", "2026-12.jsonl"), "w", encoding="utf-8") as f:
+                f.write(json.dumps({k: v for k, v in NEWS.items() if k != "kind"} | {"cves": val}) + "\n")
+            self.assertTrue(check.check(root), f"should reject {val!r}")
 
 
 if __name__ == "__main__":

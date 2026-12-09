@@ -90,7 +90,7 @@ function row(x) {
   if (x.o) { who = `${x.o}（${x.c}）`; meta = [...x.w.map(w => tag(w)), !x.link && el('span', {}, `請以代號 ${x.c}、日期 ${x.d} 至觀測站查詢`)]; }
   else if (x.p) { who = x.t.startsWith(x.s) ? null : `${x.s} ${x.p}`;  // KEV 標題多半已含廠商名
     meta = [el('span', {class: 'id'}, x.c), x.w && tag('常用廠商'), x.r && tag('勒索軟體利用', 'hot'), ...scoreTags(x, tag)]; }
-  else meta = [el('span', {}, short(x.s)), ...(x.v || []).map(v => tag(v))];
+  else meta = [el('span', {}, short(x.s)), ...(x.c || []).map(c => tag(c, 'id')), ...(x.v || []).map(v => tag(v))];
   if (isNew(x)) meta.unshift(tag('新增', 'new'));
   meta = meta.filter(Boolean);
   return el('li', {}, el('time', {class: 'date', datetime: x.d, title: x.d}, x.d.slice(5).replace('-', '/')),
@@ -246,7 +246,7 @@ function draw() {
     if (state.source !== '全部') items = items.filter(x => x.s === state.source);
   }
   const q = state.q.trim();
-  if (q) items = items.filter(x => norm([x.o, x.c, x.s, x.p, x.t].filter(Boolean).join(' ')).includes(norm(q)));
+  if (q) items = items.filter(x => norm([x.o, ...(Array.isArray(x.c) ? x.c : [x.c]), x.s, x.p, x.t].filter(Boolean).join(' ')).includes(norm(q)));
   $('list').replaceChildren(...feed(items));
 }
 

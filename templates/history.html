@@ -48,13 +48,13 @@ async function month(kind, m) {
 function render() {
   const norm = t => t.toLowerCase().replace(/臺/g, '台'); // 台／臺視為同一字
   const q = norm($('q').value.trim());
-  const hit = q ? rows.filter(x => [x.org, x.code, x.vendor, x.product, x.id, x.source, x.title].filter(Boolean).map(norm).join(' ').includes(q)) : rows;
+  const hit = q ? rows.filter(x => [x.org, x.code, x.vendor, x.product, x.id, x.source, x.title, ...(x.cves || [])].filter(Boolean).map(norm).join(' ').includes(q)) : rows;
   $('count').textContent = `${hit.length} 筆`;
   const nodes = [el('ul', {class: 'feed'}, ...hit.slice(0, limit).map(x => el('li', {},
     el('time', {class: 'date', datetime: x.date}, x.date.slice(5).replace('-', '/')),
     el('div', {},
       el('div', {}, x.org ? el('span', {class: 'who'}, `${x.org}（${x.code}）`) : x.vendor && !x.title.startsWith(x.vendor) ? el('span', {class: 'who'}, `${x.vendor} ${x.product}`) : '', link(x.url, x.title)),
-      el('div', {class: 'meta'}, el('span', {class: 'id'}, x.date.slice(0, 4)), el('span', {class: x.vendor ? 'id' : ''}, x.vendor ? x.id : x.source)))))) ];
+      el('div', {class: 'meta'}, el('span', {class: 'id'}, x.date.slice(0, 4)), el('span', {class: x.vendor ? 'id' : ''}, x.vendor ? x.id : x.source), ...(x.cves || []).map(c => el('span', {class: 'tag id'}, c))))))) ];
   if (hit.length > limit) nodes.push(el('button', {class: 'more', onclick: () => { limit += 200; render(); }}, `顯示更多（還有 ${hit.length - limit} 則）`));
   $('list').replaceChildren(el('section', {class: 'panel'}, ...(hit.length ? nodes : [el('p', {class: 'empty'}, '沒有符合的項目。放寬月份或清空搜尋試試。')])));
 }

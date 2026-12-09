@@ -231,8 +231,11 @@ def main():
             continue
         t, src = r["title"], r["source"]
         sec, ai = news_flags(src, t)
-        news.append({"d": r["date"], "s": src, "t": t, "u": r["url"], "sec": sec, "ai": ai,
-                     "intl": src in INTL, "v": [n for n, rx in aliases if rx.search(r["title"])], "n": r.get("seen", "")})
+        item = {"d": r["date"], "s": src, "t": t, "u": r["url"], "sec": sec, "ai": ai,
+                "intl": src in INTL, "v": [n for n, rx in aliases if rx.search(r["title"])], "n": r.get("seen", "")}
+        if r.get("cves"):
+            item["c"] = r["cves"]
+        news.append(item)
     official = load(a.data, "official", ago(90))
     scores = vuln_scores(a.data, ago(90))
     data = {

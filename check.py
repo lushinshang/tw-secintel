@@ -8,7 +8,7 @@ import re
 import sys
 
 import rules
-from export import DATA, DATE, FIELDS
+from export import DATA, DATE, FIELDS, valid_cves
 from rules import LEAK
 
 MAX_LEN = 300
@@ -59,6 +59,8 @@ def check(root):
                         errors.append(f"{where}: 日期格式不符")
                     if not str(r.get("url", "")).startswith(("https://", "http://")):
                         errors.append(f"{where}: url 不是網址")
+                    if "cves" in r and not valid_cves(r["cves"]):
+                        errors.append(f"{where}: cves 格式不符")
                     if LEAK.search(line):
                         errors.append(f"{where}: 含不該公開的字串")
     return errors

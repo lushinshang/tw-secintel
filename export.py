@@ -21,7 +21,7 @@ BASE = ("id", "date", "source", "title", "url")
 FIELDS = {
     "mops": BASE + ("org", "code", "terms", "tier", "seen"),
     "official": BASE + ("seen",),
-    "news": BASE + ("seen",),
+    "news": BASE + ("cves", "seen"),
     "kev": BASE + ("vendor", "product", "ransomware", "seen"),
     # 第三方分數另外存（以 CVE 為 id）：併進 kev 列的話，分數來源失敗那次就會被整筆蓋掉
     "nvd": BASE + ("cvss", "automatable", "impact"),
@@ -31,8 +31,14 @@ FIELDS = {
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, "data")
 DATE = re.compile(r"\d{4}-\d\d-\d\d", re.ASCII)
+CVE = re.compile(r"CVE-\d{4}-\d+", re.ASCII)
 WATCHLIST = os.path.join(ROOT, "watchlist.csv")
 LOW_RATIO = 0.3
+
+
+def valid_cves(v):
+    """檢核 cves 欄位必須是非空的合法 CVE 字串清單。"""
+    return isinstance(v, list) and bool(v) and all(isinstance(x, str) and CVE.fullmatch(x) for x in v)
 
 
 def load(path):
@@ -77,6 +83,7 @@ def merge(incoming):
             values = [x for k, v in row.items() if k not in ("id", "url") for x in (v if isinstance(v, list) else [v])]
             if (not DATE.fullmatch(str(row["date"])) or not str(row["url"]).startswith(("https://", "http://"))
                     or any(isinstance(x, str) and len(x) > 300 for x in values) or len(str(row["url"])) > 600
+                    or ("cves" in row and not valid_cves(row["cves"]))
                     or rules.LEAK.search(json.dumps(row, ensure_ascii=False))):
                 print(f"[warn] 丟掉格式不符的一筆：{r['source']} date={str(row['date'])[:20]!r}")
                 continue

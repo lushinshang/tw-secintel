@@ -180,7 +180,15 @@ def feed_date(s):
     return d.astimezone(TPE).date().isoformat()
 
 
-def feed(source, url, keep=None, days=14):
+CVE_RE = re.compile(r"(?<![A-Za-z0-9])CVE-\d{4}-\d{4,}(?![A-Za-z0-9])", re.ASCII | re.I)
+
+
+def extract_cves(text):
+    """從 RSS 項目原文抽出不重複的 CVE 編號（大寫，保留出現順序）；不存內文。"""
+    return list(dict.fromkeys(m.upper() for m in CVE_RE.findall(text)))
+
+
+def feed(source, url, keep=None, days=14, cves=False):
     """通用 RSS／Atom：只取近 days 天，標題符合 keep（正規表示式）才留。格式變了就丟例外。"""
     text = get(url)
     items = re.findall(r"<item[ >].*?</item>|<entry[ >].*?</entry>", text, re.S)
@@ -200,7 +208,8 @@ def feed(source, url, keep=None, days=14):
         if u.startswith("http") and t and d:
             valid += 1
             if d >= since and (keep is None or keep.search(t)):
-                out.append(rec(source, d, t, u))
+                found = extract_cves(it) if cves else []
+                out.append(rec(source, d, t, u, **({"cves": found} if found else {})))
     if valid < len(items) / 2:  # 欄位改名時整批讀不到，要算失敗而不是「0 筆」
         raise ValueError(f"feed 格式可能改了：{len(items)} 項只讀得到 {valid} 項")
     return list({r["id"]: r for r in out}.values()), len(items)
@@ -579,7 +588,7 @@ SOURCES = {
     "unit42": ("news", lambda a: feed("Unit 42", "https://unit42.paloaltonetworks.com/feed/")),
     "talos": ("news", lambda a: feed("Cisco Talos", "https://blog.talosintelligence.com/rss/")),
     "crowdstrike": ("news", lambda a: feed("CrowdStrike", "https://www.crowdstrike.com/en-us/blog/feed")),
-    "zerowire": ("news", lambda a: feed("Cloudflare Zero Wire", "https://radar.cloudflare.com/zero-wire/rss", days=120)),
+    "zerowire": ("news", lambda a: feed("Cloudflare Zero Wire", "https://radar.cloudflare.com/zero-wire/rss", days=120, cves=True)),
     "trendtw": ("news", lambda a: feed("趨勢科技", "https://blog.trendmicro.com.tw/?feed=rss2", days=60)),
     "bleeping": ("news", lambda a: feed("BleepingComputer", "https://www.bleepingcomputer.com/feed/")),
     "thn": ("news", lambda a: feed("The Hacker News", "https://feeds.feedburner.com/TheHackersNews")),
