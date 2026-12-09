@@ -180,6 +180,8 @@ def feed_date(s):
     return d.astimezone(TPE).date().isoformat()
 
 
+ZEROWIRE_RSS = "https://radar.cloudflare.com/zero-wire/rss"
+MSRC_RSS = "https://api.msrc.microsoft.com/update-guide/rss"
 CVE_RE = re.compile(r"(?<![A-Za-z0-9])CVE-\d{4}-\d{4,}(?![A-Za-z0-9])", re.ASCII | re.I)
 
 
@@ -188,14 +190,13 @@ def extract_cves(text):
     return list(dict.fromkeys(m.upper() for m in CVE_RE.findall(text)))
 
 
-def feed(source, url, keep=None, days=14, cves=False):
-    """通用 RSS／Atom：只取近 days 天，標題符合 keep（正規表示式）才留。格式變了就丟例外。"""
+def _parse_feed(url):
+    """抓取並解析 RSS／Atom 項目，回傳 ([(item_xml, url, title, date), ...], 總項數)；格式異常丟 ValueError。"""
     text = get(url)
-    items = re.findall(r"<item[ >].*?</item>|<entry[ >].*?</entry>", text, re.S)
+    items = re.findall(r"<item\b[^>]*>.*?</item>|<entry\b[^>]*>.*?</entry>", text, re.S)
     if not items:
         raise ValueError("feed 沒有任何 <item>／<entry>")
-    since = (dt.datetime.now(TPE).date() - dt.timedelta(days=days)).isoformat()
-    out, valid = [], 0
+    rows = []
     for it in items:
         m = re.search(r"<link[^>]*\bhref=\"([^\"]+)\"", it)  # Atom
         u = html.unescape(m.group(1)) if m else (tag(it, "link") or tag(it, "guid"))
@@ -206,13 +207,22 @@ def feed(source, url, keep=None, days=14, cves=False):
             if d:
                 break
         if u.startswith("http") and t and d:
-            valid += 1
-            if d >= since and (keep is None or keep.search(t)):
-                found = extract_cves(it) if cves else []
-                out.append(rec(source, d, t, u, **({"cves": found} if found else {})))
-    if valid < len(items) / 2:  # 欄位改名時整批讀不到，要算失敗而不是「0 筆」
-        raise ValueError(f"feed 格式可能改了：{len(items)} 項只讀得到 {valid} 項")
-    return list({r["id"]: r for r in out}.values()), len(items)
+            rows.append((it, u, t, d))
+    if len(rows) < len(items) / 2:  # 欄位改名時整批讀不到，要算失敗而不是「0 筆」
+        raise ValueError(f"feed 格式可能改了：{len(items)} 項只讀得到 {len(rows)} 項")
+    return rows, len(items)
+
+
+def feed(source, url, keep=None, days=14, cves=False):
+    """通用 RSS／Atom：只取近 days 天，標題符合 keep（正規表示式）才留。格式變了就丟例外。"""
+    rows, total = _parse_feed(url)
+    since = (dt.datetime.now(TPE).date() - dt.timedelta(days=days)).isoformat()
+    out = {}
+    for it, u, t, d in rows:
+        if d >= since and (keep is None or keep.search(t)):
+            found = extract_cves(it) if cves else []
+            out[u] = rec(source, d, t, u, **({"cves": found} if found else {}))
+    return list(out.values()), total
 
 
 def ithome(_):
@@ -539,6 +549,37 @@ def cisa(_):
     return rows, n
 
 
+def msrc(_):
+    """Microsoft MSRC RSS：只留近 90 天內命中 Zero Wire 簡報或近 90 天 KEV 的 CVE；同公告保留最新修訂日。"""
+    since = score_since()
+    seeds = ({c for r in feed("Cloudflare Zero Wire", ZEROWIRE_RSS, days=120, cves=True)[0] for c in r.get("cves", [])}
+             | {r["id"] for r in kev(None)[0] if r["date"] >= since and is_cve(r["id"])})
+    rows, total = _parse_feed(MSRC_RSS)
+    out = {}
+    for it, u, t, d in rows:
+        if d < since:
+            continue
+        found = extract_cves(it)
+        if any(c in seeds for c in found):
+            prev = out.get(u)
+            if not prev or d > prev["date"]:
+                out[u] = rec("Microsoft MSRC", d, t, u, cves=found)
+    return list(out.values()), total
+
+
+def cisco(_):
+    """Cisco PSIRT：去掉追蹤查詢參數以維持 id 穩定，同公告保留較新日期。"""
+    rows, total = feed("Cisco PSIRT", "https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml",
+                       days=90, cves=True)
+    out = {}
+    for r in rows:
+        u = r["url"].split("?", 1)[0]
+        prev = out.get(u)
+        if not prev or r["date"] > prev["date"]:
+            out[u] = {**r, "id": u, "url": u}
+    return list(out.values()), total
+
+
 TOPIC = re.compile(rules.SEC.pattern + "|" + rules.AI.pattern, re.I)  # 綜合科技媒體只留資安或 AI 標題
 
 
@@ -585,10 +626,15 @@ SOURCES = {
     # 國內外資安
     "cisa": ("official", cisa),
     "twcert": ("official", lambda a: feed("TWCERT/CC 漏洞通告", "https://www.twcert.org.tw/tw/rss-132-1.xml")),
+    "msrc": ("official", msrc),
+    "cisco": ("official", cisco),
+    "fortinet": ("official", lambda a: feed("Fortinet PSIRT", "https://www.fortiguard.com/rss/ir.xml", days=90, cves=True)),
+    "synology": ("official", lambda a: feed("Synology", "https://www.synology.com/api/rssfeed/security/en-global", days=90, cves=True)),
+    "qnap": ("official", lambda a: feed("QNAP", "https://www.qnap.com/en/security-advisory/feed", days=90, cves=True)),
     "unit42": ("news", lambda a: feed("Unit 42", "https://unit42.paloaltonetworks.com/feed/")),
     "talos": ("news", lambda a: feed("Cisco Talos", "https://blog.talosintelligence.com/rss/")),
     "crowdstrike": ("news", lambda a: feed("CrowdStrike", "https://www.crowdstrike.com/en-us/blog/feed")),
-    "zerowire": ("news", lambda a: feed("Cloudflare Zero Wire", "https://radar.cloudflare.com/zero-wire/rss", days=120, cves=True)),
+    "zerowire": ("news", lambda a: feed("Cloudflare Zero Wire", ZEROWIRE_RSS, days=120, cves=True)),
     "trendtw": ("news", lambda a: feed("趨勢科技", "https://blog.trendmicro.com.tw/?feed=rss2", days=60)),
     "bleeping": ("news", lambda a: feed("BleepingComputer", "https://www.bleepingcomputer.com/feed/")),
     "thn": ("news", lambda a: feed("The Hacker News", "https://feeds.feedburner.com/TheHackersNews")),

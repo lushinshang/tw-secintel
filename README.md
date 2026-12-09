@@ -22,7 +22,7 @@ flowchart TD
 
 ## 收錄範圍
 
-- **漏洞警示**：CISA KEV（近 90 天附 NVD CVSS、CISA-ADP SSVC 與 FIRST EPSS 分數，原樣引用不研判）、TWCERT/CC 漏洞通告
+- **漏洞警示**：CISA KEV（近 90 天附 NVD CVSS、CISA-ADP SSVC 與 FIRST EPSS 分數，原樣引用不研判）、TWCERT/CC 與原廠安全通告（Microsoft MSRC、Cisco PSIRT、Fortinet PSIRT、Synology、QNAP）
 - **公司重大訊息**：臺灣上市、上櫃公司公開重訊（依 [rules.py](rules.py) 關鍵字篩選，排除例行公告與可能指名個人的主旨）
 - **官方資訊與統計**：資通安全署、國家資通安全研究院、TACERT、金管會、CISA
 - **新聞與研究部落格**：臺灣與國際資安、AI 相關媒體與部落格

@@ -411,6 +411,114 @@ class Pipeline(unittest.TestCase):
                 f.write(json.dumps({k: v for k, v in NEWS.items() if k != "kind"} | {"cves": val}) + "\n")
             self.assertTrue(check.check(root), f"should reject {val!r}")
 
+    def test_msrc_matches_seeds_dedups_revisions_and_checks_format(self):
+        import email.utils
+        today = dt.datetime.now(collect.TPE).date()
+        rfc = lambda d: email.utils.format_datetime(dt.datetime.combine(d, dt.time(12, 0), tzinfo=collect.TPE))
+        d_new, d_mid, d_rev, d_old = today, today - dt.timedelta(days=10), today - dt.timedelta(days=20), today - dt.timedelta(days=100)
+        zw_rss = (f"<rss><channel><item><title>ZW</title><link>https://radar.cloudflare.com/zero-wire/x</link>"
+                  f"<pubDate>{rfc(d_new)}</pubDate><description>CVE-2026-142748 and CVE-2026-111497</description></item></channel></rss>")
+        kev_json = json.dumps({"vulnerabilities": [
+            {"cveID": "CVE-2026-139934", "dateAdded": d_mid.isoformat(), "vulnerabilityName": "Recent", "vendorProject": "Microsoft", "product": "Azure"},
+            {"cveID": "CVE-2025-99999", "dateAdded": d_old.isoformat(), "vulnerabilityName": "Old", "vendorProject": "Microsoft", "product": "Win"},
+        ]})
+        item = lambda cve, d, rev="1.0": (f'<item\n  Revision="{rev}"><title>{cve} Advisory</title>'
+                                          f'<link>https://msrc.microsoft.com/update-guide/vulnerability/{cve}</link>'
+                                          f'<pubDate>{rfc(d)}</pubDate><description>{cve}</description></item>')
+        msrc_rss = "<rss><channel>" + "".join([
+            item("CVE-2026-142748", d_new, "2.0"),
+            item("CVE-2026-142748", d_rev, "1.0"),  # 舊修訂排在後面，不能蓋掉較新日
+            item("CVE-2026-139934", d_rev, "1.0"),
+            item("CVE-2026-139934", d_mid, "2.0"),  # 新修訂排在後面，要蓋過較舊日
+            item("CVE-2025-99999", d_new),           # 過舊 KEV 不在種子裡
+            item("CVE-2026-77777", d_new),           # 未命中種子
+            item("CVE-2026-111497", d_old),          # 超過 90 天不收
+        ]) + "</channel></rss>"
+        real = collect.get
+        def fake(url, *a, **k):
+            if url == collect.ZEROWIRE_RSS:
+                return zw_rss
+            if "known_exploited_vulnerabilities" in url:
+                return kev_json
+            return msrc_rss
+        collect.get = fake
+        try:
+            rows, parsed = collect.msrc(None)
+            self.assertEqual(parsed, 7)
+            got = {r["id"]: r for r in rows}
+            self.assertEqual(set(got), {
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748",
+                "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934",
+            })
+            self.assertEqual(got["https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748"]["date"], d_new.isoformat())
+            self.assertEqual(got["https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934"]["date"], d_mid.isoformat())
+            self.assertEqual(got["https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748"]["cves"], ["CVE-2026-142748"])
+            msrc_rss = "<html>broken</html>"
+            self.assertRaises(ValueError, collect.msrc, None)
+        finally:
+            collect.get = real
+
+    def test_cisco_strips_tracking_query_and_extracts_cves(self):
+        today = dt.datetime.now(collect.TPE).date()
+        older = today - dt.timedelta(days=5)
+        rss = (
+            "<rss><channel>"
+            "<item><title>Cisco nginx</title>"
+            "<link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx?vs_f=a&amp;vs_p=Old&amp;vs_k=1</link>"
+            f"<pubDate>{older.isoformat()} 10:00:00.0</pubDate>"
+            "<description>CVE-2026-123007</description></item>"
+            "<item><title>Cisco nginx</title>"
+            "<link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx?vs_f=b&amp;vs_p=New&amp;vs_k=1</link>"
+            f"<pubDate>{today.isoformat()} 12:00:00.0</pubDate>"
+            "<description>CVE-2026-123007 CVE-2026-113425</description></item>"
+            "</channel></rss>"
+        )
+        real = collect.get
+        collect.get = lambda *a, **k: rss
+        try:
+            rows, parsed = collect.cisco(None)
+        finally:
+            collect.get = real
+        clean_u = "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx"
+        self.assertEqual(parsed, 2)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]["id"], rows[0]["url"], rows[0]["date"]), (clean_u, clean_u, today.isoformat()))
+        self.assertEqual(rows[0]["cves"], ["CVE-2026-123007", "CVE-2026-113425"])
+
+    def test_vendor_advisories_export_check_and_route_to_vulns_page(self):
+        today = dt.datetime.now(collect.TPE).date()
+        today_s = today.isoformat()
+        d = sandbox()
+        with open(os.path.join(d, "watchlist.csv"), "w", encoding="utf-8-sig") as f:
+            f.write("類別,vendorProject,product,常見產品,加入原因,KEV累計,KEV2026,最近加入日,別名,原廠公告源\n"
+                    "OS,Microsoft,*,Win,常用,1,1,2026-12-01,微軟,\n"
+                    "NAS,Synology,*,DSM,常用,1,1,2026-12-01,群暉,\n")
+        put(d, [
+            {"kind": "official", "id": "https://msrc.microsoft.com/1", "date": today_s, "source": "Microsoft MSRC",
+             "title": "CVE-2026-142748 .NET flaw", "url": "https://msrc.microsoft.com/1", "cves": ["CVE-2026-142748"]},
+            {"kind": "official", "id": "https://www.synology.com/1", "date": today_s, "source": "Synology",
+             "title": "Synology-SA-26:20", "url": "https://www.synology.com/1", "cves": ["CVE-2026-123007"]},
+            {"kind": "official", "id": "https://www.twcert.org.tw/1", "date": today_s, "source": "TWCERT/CC 漏洞通告",
+             "title": "國內廠商漏洞", "url": "https://www.twcert.org.tw/1"},
+            {"kind": "official", "id": "https://moda.gov.tw/1", "date": today_s, "source": "資通安全署",
+             "title": "資通安全網路月報", "url": "https://moda.gov.tw/1"},
+        ])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        self.assertEqual(run(d, "check.py").returncode, 0)
+        self.assertEqual(run(d, "build.py").returncode, 0)
+        page = read(os.path.join(d, "_site", "index.html"))
+        data_line = next(l for l in page.splitlines() if l.startswith("const D = "))
+        built = json.loads(data_line[len("const D = "):-1])
+        self.assertEqual([x["s"] for x in built["official"]], ["資通安全署"])
+        tw = {x["s"]: x for x in built["tw"]}
+        self.assertEqual(set(tw), {"Microsoft MSRC", "Synology", "TWCERT/CC 漏洞通告"})
+        self.assertEqual((tw["Microsoft MSRC"]["c"], tw["Microsoft MSRC"].get("w")), (["CVE-2026-142748"], True))
+        self.assertEqual((tw["Synology"]["c"], tw["Synology"].get("w")), (["CVE-2026-123007"], True))
+        self.assertFalse(tw["TWCERT/CC 漏洞通告"].get("w"))
+        import build
+        src_regions = {n: r for n, r, _ in build.story(os.path.join(d, "data"), today)["sources"]}
+        self.assertEqual((src_regions["Microsoft MSRC"], src_regions["Synology"]), ("國際", "臺灣"))
+
 
 if __name__ == "__main__":
     unittest.main()

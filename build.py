@@ -20,7 +20,9 @@ TPE = ZoneInfo("Asia/Taipei")
 NAMES = {"mops_sii": "重大訊息（上市）", "mops_otc": "重大訊息（上櫃）", "acs": "資安署月報", "acs_stats": "資安署通報統計",
          "nics": "資安院週報", "tacert": "TACERT", "fsc": "金管會裁罰 RSS", "kev": "CISA KEV", "nvd": "NVD（CVSS、SSVC）", "epss": "FIRST EPSS", "cna": "中央社",
          "udn": "聯合新聞網", "tvbs": "TVBS", "nownews": "NOWnews", "ithome": "iThome", "ltn": "自由時報",
-         "cisa": "CISA 公告", "twcert": "TWCERT/CC 漏洞通告", "unit42": "Unit 42", "talos": "Cisco Talos",
+         "cisa": "CISA 公告", "twcert": "TWCERT/CC 漏洞通告", "msrc": "Microsoft MSRC", "cisco": "Cisco PSIRT",
+         "fortinet": "Fortinet PSIRT", "synology": "Synology", "qnap": "QNAP",
+         "unit42": "Unit 42", "talos": "Cisco Talos",
          "crowdstrike": "CrowdStrike", "zerowire": "Cloudflare Zero Wire", "trendtw": "趨勢科技部落格", "bleeping": "BleepingComputer", "thn": "The Hacker News",
          "csn": "Cybersecurity News", "isec": "資安人", "technews": "科技新報", "techorange": "科技報橘", "owasp_genai": "OWASP GenAI", "openai": "OpenAI", "anthropic": "Anthropic",
          "openai_dev": "OpenAI 開發者部落格",
@@ -33,16 +35,20 @@ SOURCE_INFO = {
     "mops_sii": (_TW, _API), "mops_otc": (_TW, _API), "acs": (_TW, _WEB), "acs_stats": (_TW, _API), "nics": (_TW, _API),
     "tacert": (_TW, _WEB), "fsc": (_TW, _RSS), "kev": (_GL, _API), "nvd": (_GL, _API), "epss": (_GL, _API), "cna": (_TW, _MAP), "udn": (_TW, _MAP), "tvbs": (_TW, _MAP),
     "nownews": (_TW, _MAP), "ithome": (_TW, _RSS), "ltn": (_TW, _WEB), "cisa": (_GL, _RSS), "twcert": (_TW, _RSS),
+    "msrc": (_GL, _RSS), "cisco": (_GL, _RSS), "fortinet": (_GL, _RSS), "synology": (_TW, _RSS), "qnap": (_TW, _RSS),
     "unit42": (_GL, _RSS), "talos": (_GL, _RSS), "crowdstrike": (_GL, _RSS), "zerowire": (_GL, _RSS), "trendtw": (_TW, _RSS), "bleeping": (_GL, _RSS),
     "thn": (_GL, _RSS), "csn": (_GL, _RSS), "isec": (_TW, _WEB), "technews": (_TW, _RSS), "techorange": (_TW, _RSS), "owasp_genai": (_GL, _RSS),
     "openai": (_GL, _RSS), "openai_dev": (_GL, _WEB), "anthropic": (_GL, _WEB), "deepmind": (_GL, _RSS),
     "googleai": (_GL, _RSS), "huggingface": (_GL, _RSS), "mittr": (_GL, _RSS), "nist": (_GL, _RSS),
 }
 KIND_NAMES = {"mops": "公司重訊", "official": "官方資訊", "stats": "官方統計", "kev": "漏洞", "nvd": "漏洞分數", "epss": "漏洞分數", "news": "新聞"}
-TWCERT = "TWCERT/CC 漏洞通告"  # 漏洞警示頁與 KEV 並列
-# 國際來源（供前端「臺灣／國際」切換）
+ADVISORY_VENDORS = {"Microsoft MSRC": "Microsoft", "Cisco PSIRT": "Cisco", "Fortinet PSIRT": "Fortinet",
+                    "Synology": "Synology", "QNAP": "QNAP"}
+VULN_ADVISORIES = {"TWCERT/CC 漏洞通告", *ADVISORY_VENDORS}  # 漏洞警示頁與 KEV 並列
+# 國際來源（供前端「臺灣／國際」切換，以及敘事頁地區統計）
 INTL = {"Unit 42", "Cisco Talos", "CrowdStrike", "Cloudflare Zero Wire", "BleepingComputer", "The Hacker News", "Cybersecurity News", "OWASP GenAI",
-        "OpenAI", "OpenAI Developers", "Anthropic", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review", "NIST"}
+        "OpenAI", "OpenAI Developers", "Anthropic", "Google DeepMind", "Google AI", "Hugging Face", "MIT Technology Review", "NIST",
+        "Microsoft MSRC", "Cisco PSIRT", "Fortinet PSIRT"}
 # 整站都談資安／AI 的來源：不再逐則比對關鍵字（英文標題也不適用中文關鍵字）
 SEC_SITES = {"Unit 42", "Cisco Talos", "CrowdStrike", "Cloudflare Zero Wire", "趨勢科技", "BleepingComputer", "The Hacker News", "Cybersecurity News",
              "資安人", "OWASP GenAI", "iThome 資安"}
@@ -214,6 +220,16 @@ def source_table(data_dir):
     return rows
 
 
+def advisory_row(r, vendors):
+    """將 TWCERT/CC 與原廠漏洞通告轉為首頁漏洞警示頁格式。"""
+    item = {"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "n": r.get("seen", "")}
+    if r.get("cves"):
+        item["c"] = r["cves"]
+    if ADVISORY_VENDORS.get(r["source"]) in vendors:
+        item["w"] = True
+    return item
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.join(ROOT, "data"))
@@ -243,8 +259,9 @@ def main():
         "repo": a.repo,
         "mops": [{"d": r["date"], "o": r["org"], "c": r["code"], "t": r["title"], "u": r["url"], "w": r.get("terms", []),
                   "a": r.get("tier") == "A", "link": "mopsov" in r["url"], "n": r.get("seen", "")} for r in load(a.data, "mops")],
-        "official": [{"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "n": r.get("seen", "")} for r in official if r["source"] != TWCERT],
-        "tw": [{"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "n": r.get("seen", "")} for r in official if r["source"] == TWCERT],
+        "official": [{"d": r["date"], "s": r["source"], "t": r["title"], "u": r["url"], "n": r.get("seen", "")}
+                     for r in official if r["source"] not in VULN_ADVISORIES],
+        "tw": [advisory_row(r, vendors) for r in official if r["source"] in VULN_ADVISORIES],
         "news": news,
         "kev": [{"d": r["date"], "s": r["vendor"], "p": r["product"], "t": r["title"], "u": r["url"], "c": r["id"],
                  "r": r.get("ransomware", False), "w": r["vendor"] in vendors, "n": r.get("seen", ""),

@@ -20,7 +20,7 @@ import rules
 BASE = ("id", "date", "source", "title", "url")
 FIELDS = {
     "mops": BASE + ("org", "code", "terms", "tier", "seen"),
-    "official": BASE + ("seen",),
+    "official": BASE + ("cves", "seen"),
     "news": BASE + ("cves", "seen"),
     "kev": BASE + ("vendor", "product", "ransomware", "seen"),
     # 第三方分數另外存（以 CVE 為 id）：併進 kev 列的話，分數來源失敗那次就會被整筆蓋掉
