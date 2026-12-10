@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 from zoneinfo import ZoneInfo
 
 import rules
@@ -34,6 +35,29 @@ DATE = re.compile(r"\d{4}-\d\d-\d\d", re.ASCII)
 CVE = re.compile(r"CVE-\d{4}-\d+", re.ASCII)
 WATCHLIST = os.path.join(ROOT, "watchlist.csv")
 LOW_RATIO = 0.3
+UDN_PATH = re.compile(r"/news/story/\d+/(\d+)", re.ASCII)
+TECHNEWS_PATH = re.compile(r"/(\d{4}/\d{2}/\d{2}/[^/]+)/?", re.ASCII)
+TECHNEWS_HOSTS = {"technews.tw", "finance.technews.tw"}
+TECHNEWS_SOURCES = {"科技新報", "科技新報 AI"}
+
+
+def news_key(row):
+    """計算新聞在記憶體中的去重鍵；公開資料的 id 與 url 維持實際收錄網址。"""
+    u = urllib.parse.urlparse(row["url"])
+    src = row["source"]
+    if src == "聯合新聞網" and u.scheme in ("http", "https") and u.netloc == "udn.com" and not u.query and not u.fragment:
+        m = UDN_PATH.fullmatch(u.path)
+        if m:
+            return ("udn", m.group(1))
+    if src in TECHNEWS_SOURCES and u.scheme in ("http", "https") and u.netloc in TECHNEWS_HOSTS and not u.query and not u.fragment:
+        m = TECHNEWS_PATH.fullmatch(u.path)
+        if m:
+            return ("technews", m.group(1), row["date"], row["title"])
+    return ("id", row["id"])
+
+
+def row_key(kind, row):
+    return news_key(row) if kind == "news" else row["id"]
 
 
 def valid_cves(v):
@@ -59,17 +83,32 @@ def put(rows, kind, row):
     """寫入或更新一筆。
 
     已有單則連結的重訊（舊資料），不要被觀測站首頁蓋掉。
-    同一網址的新聞不會「變新」：搜尋結果的相對時間會讓舊聞跳到今天，所以保留較早的日期。
+    同一網址或同篇新聞（UDN 同稿號、科技新報同路徑）不會「變新」：保留較早日期與最早首次收錄時間。
     """
-    old = rows.get(row["id"])
+    k = row_key(kind, row)
+    old = rows.get(k)
     if old:
-        if kind == "mops" and "mopsov" in old["url"] and "mopsov" not in row["url"]:
-            return
-        if kind == "news":
-            row = {**row, "date": min(old["date"], row["date"])}
-        if "seen" in old:  # 首次收到的時間不因重收而改變
+        if kind == "mops":
+            if "mopsov" in old["url"] and "mopsov" not in row["url"]:
+                return
+            if "seen" in old:
+                row = {**row, "seen": old["seen"]}
+        elif kind == "news":
+            merged = {**row, "id": old["id"], "url": old["url"], "date": min(old["date"], row["date"])}
+            if old["source"] == "科技新報 AI" or row["source"] == "科技新報 AI":
+                merged["source"] = "科技新報 AI"
+            if "seen" in old and "seen" in row:
+                merged["seen"] = min(old["seen"], row["seen"])
+            elif "seen" in old:
+                merged["seen"] = old["seen"]
+            else:
+                merged.pop("seen", None)
+            if old.get("cves") and not merged.get("cves"):
+                merged["cves"] = old["cves"]
+            row = merged
+        elif "seen" in old:  # 首次收到的時間不因重收而改變
             row = {**row, "seen": old["seen"]}
-    rows[row["id"]] = row
+    rows[k] = row
 
 
 def merge(incoming):
@@ -95,17 +134,21 @@ def merge(incoming):
 
 def store(kind, fresh):
     """把一類資料併進各月檔，只寫有變動的檔案。回傳新增筆數。"""
-    rows, before = {}, {}
+    rows, before, existing = {}, {}, []
     for path in sorted(glob.glob(os.path.join(DATA, kind, "*.jsonl"))):
         before[path] = load(path)
-        for r in before[path]:
-            put(rows, kind, r)
+        existing.extend(before[path])
+    if kind == "news":
+        # 無 seen 舊列優先、其次依最早 seen／日期／id 排序，確保重複合併結果確定且不補 seen
+        existing.sort(key=lambda r: (0 if "seen" not in r else 1, r.get("seen", ""), r["date"], r["id"]))
+    for r in existing:
+        put(rows, kind, r)
     if kind == "mops":  # 例行公告規則後來才加的，連已存的舊筆一起清掉
         rows = {i: r for i, r in rows.items() if not rules.NOISE.search(r["title"])}
-    added = sum(i not in rows for i in fresh)
+    added = sum(k not in rows for k in fresh)
     now = dt.datetime.now(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d %H:%M")
-    for i, row in fresh.items():
-        if i not in rows and "seen" in FIELDS[kind]:
+    for k, row in fresh.items():
+        if k not in rows and "seen" in FIELDS[kind]:
             row = {**row, "seen": row.get("seen", now)}
         put(rows, kind, row)
     months = {}

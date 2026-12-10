@@ -584,6 +584,137 @@ class Pipeline(unittest.TestCase):
         self.assertEqual([(r["s"], r["d"], r["t"]) for r in xref["CVE-2026-123007"]["r"]],
                          [("Cisco PSIRT", ago(2), "New Cisco"), ("Cloudflare Zero Wire", ago(25), "ZW Title")])
 
+    def test_udn_same_article_id_dedup_across_months_and_distinct_ids_kept(self):
+        d = sandbox()
+        u1 = "https://udn.com/news/story/7266/9925115"
+        u2 = "https://udn.com/news/story/7239/9925115"
+        put(d, [{"kind": "news", "id": u1, "date": "2026-11-30", "source": "聯合新聞網", "title": "測試同稿號", "url": u1, "seen": "2026-11-30 18:14"}])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        put(d, [{"kind": "news", "id": u2, "date": "2026-12-01", "source": "聯合新聞網", "title": "測試同稿號", "url": u2, "seen": "2026-12-01 04:24"}])
+        p2 = run(d, "export.py", "incoming")
+        self.assertEqual(p2.returncode, 0)
+        self.assertIn("新增 0 筆", p2.stdout)
+        nov = os.path.join(d, "data", "news", "2026-11.jsonl")
+        before_rerun = read(nov)
+        self.assertFalse(os.path.exists(os.path.join(d, "data", "news", "2026-12.jsonl")))
+        row_nov = json.loads(before_rerun.strip())
+        self.assertEqual((row_nov["id"], row_nov["url"], row_nov["date"], row_nov["seen"]), (u1, u1, "2026-11-30", "2026-11-30 18:14"))
+        p3 = run(d, "export.py", "incoming")
+        self.assertEqual(p3.returncode, 0)
+        self.assertEqual(before_rerun, read(nov))
+        # 不同文章編號即便同日同標題仍保留兩筆
+        u3 = "https://udn.com/news/story/7240/9925077"
+        u4 = "https://udn.com/news/story/7241/9925163"
+        put(d, [
+            {"kind": "news", "id": u3, "date": "2026-12-07", "source": "聯合新聞網", "title": "同日同標異稿號", "url": u3},
+            {"kind": "news", "id": u4, "date": "2026-12-07", "source": "聯合新聞網", "title": "同日同標異稿號", "url": u4},
+        ])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        dec_rows = [json.loads(l) for l in read(os.path.join(d, "data", "news", "2026-12.jsonl")).splitlines()]
+        self.assertEqual({r["id"] for r in dec_rows}, {u3, u4})
+        self.assertEqual(run(d, "check.py").returncode, 0)
+
+    def test_udn_historical_duplicate_without_seen_does_not_backfill_seen(self):
+        d = sandbox()
+        news_dir = os.path.join(d, "data", "news")
+        os.makedirs(news_dir)
+        u_late = "https://udn.com/news/story/7239/9925115"
+        u_early = "https://udn.com/news/story/7266/9925115"
+        with open(os.path.join(news_dir, "2026-12.jsonl"), "w", encoding="utf-8") as f:
+            f.write(json.dumps({"id": u_late, "date": "2026-12-07", "source": "聯合新聞網", "title": "舊重複", "url": u_late, "seen": "2026-12-08 04:24"}, ensure_ascii=False) + "\n")
+            f.write(json.dumps({"id": u_early, "date": "2026-12-07", "source": "聯合新聞網", "title": "舊重複", "url": u_early, "seen": "2026-12-07 18:14"}, ensure_ascii=False) + "\n")
+        u_no_seen_a = "https://udn.com/news/story/7266/9900001"
+        u_no_seen_b = "https://udn.com/news/story/7239/9900001"
+        with open(os.path.join(news_dir, "2026-09.jsonl"), "w", encoding="utf-8") as f:
+            f.write(json.dumps({"id": u_no_seen_a, "date": "2026-09-15", "source": "聯合新聞網", "title": "缺seen舊資料", "url": u_no_seen_a}, ensure_ascii=False) + "\n")
+        put(d, [{"kind": "news", "id": u_no_seen_b, "date": "2026-12-10", "source": "聯合新聞網", "title": "缺seen舊資料", "url": u_no_seen_b, "seen": "2026-12-10 09:00"}])
+        p = run(d, "export.py", "incoming")
+        self.assertEqual(p.returncode, 0)
+        self.assertIn("新增 0 筆", p.stdout)
+        dec = [json.loads(l) for l in read(os.path.join(news_dir, "2026-12.jsonl")).splitlines()]
+        self.assertEqual(len(dec), 1)
+        self.assertEqual((dec[0]["id"], dec[0]["seen"]), (u_early, "2026-12-07 18:14"))
+        sep = [json.loads(l) for l in read(os.path.join(news_dir, "2026-09.jsonl")).splitlines()]
+        self.assertEqual(len(sep), 1)
+        self.assertEqual((sep[0]["id"], sep[0]["date"]), (u_no_seen_a, "2026-09-15"))
+        self.assertNotIn("seen", sep[0])
+        self.assertEqual(run(d, "check.py").returncode, 0)
+
+    def test_technews_cross_subdomain_upgrades_ai_and_never_downgrades(self):
+        d = sandbox()
+        u_main = "https://technews.tw/2026/12/07/sample-ai/"
+        u_fin = "https://finance.technews.tw/2026/12/07/sample-ai/"
+        u_sec = "https://infosecu.technews.tw/2026/12/07/sample-ai/"
+        put(d, [{"kind": "news", "id": u_main, "date": "2026-12-07", "source": "科技新報", "title": "IBM 前執行長談治理", "url": u_main, "seen": "2026-12-07 10:28"}])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        put(d, [{"kind": "news", "id": u_fin, "date": "2026-12-07", "source": "科技新報 AI", "title": "IBM 前執行長談治理", "url": u_fin, "seen": "2026-12-07 12:02"}])
+        p2 = run(d, "export.py", "incoming")
+        self.assertEqual(p2.returncode, 0)
+        self.assertIn("新增 0 筆", p2.stdout)
+        month = os.path.join(d, "data", "news", "2026-12.jsonl")
+        rows = [json.loads(l) for l in read(month).splitlines()]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]["id"], rows[0]["url"], rows[0]["source"], rows[0]["seen"]), (u_main, u_main, "科技新報 AI", "2026-12-07 10:28"))
+        # 之後只收到一般 feed 不得降回「科技新報」；不同子網域或不同標題不合併
+        put(d, [
+            {"kind": "news", "id": u_main, "date": "2026-12-07", "source": "科技新報", "title": "IBM 前執行長談治理", "url": u_main},
+            {"kind": "news", "id": u_sec, "date": "2026-12-07", "source": "科技新報", "title": "IBM 前執行長談治理", "url": u_sec},
+            {"kind": "news", "id": u_fin, "date": "2026-12-07", "source": "科技新報 AI", "title": "不同標題", "url": u_fin},
+        ])
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        rows2 = {r["id"] + "|" + r["title"]: r for r in map(json.loads, read(month).splitlines())}
+        self.assertEqual(len(rows2), 3)
+        self.assertEqual(rows2[u_main + "|IBM 前執行長談治理"]["source"], "科技新報 AI")
+        self.assertEqual(rows2[u_main + "|IBM 前執行長談治理"]["seen"], "2026-12-07 10:28")
+        self.assertEqual(run(d, "check.py").returncode, 0)
+
+    def test_index_news_fold_toggle_behavior(self):
+        import shutil
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("沒有 node")
+        now_tpe = dt.datetime.now(collect.TPE)
+        today = now_tpe.date()
+        today_s = today.isoformat()
+        yday_s = (today - dt.timedelta(days=1)).isoformat()
+        fresh_seen = now_tpe.strftime("%Y-%m-%d %H:%M")
+        d = sandbox()
+        rows = []
+        # 65 組同日、原標題完全相同、2 家來源（最新排列第 0 筆 i=64 的其中一筆帶 fresh_seen）
+        for i in range(65):
+            title = f"跨媒體資安測試標題 {i:02d}"
+            seen_a = fresh_seen if i == 64 else "2020-01-01 00:00"
+            rows.append({"kind": "news", "id": f"https://cna.example/{i}", "date": today_s, "source": "中央社",
+                         "title": title, "url": f"https://cna.example/{i}", "seen": seen_a})
+            rows.append({"kind": "news", "id": f"https://udn.com/news/story/1/{1000+i}", "date": today_s, "source": "聯合新聞網",
+                         "title": title, "url": f"https://udn.com/news/story/1/{1000+i}", "seen": "2020-01-01 00:00"})
+        # 單一來源（聯合新聞網異稿號同日同標題）：不折疊
+        rows.append({"kind": "news", "id": "https://udn.com/news/story/7240/9925077", "date": today_s, "source": "聯合新聞網",
+                     "title": "單一來源資安同日同標", "url": "https://udn.com/news/story/7240/9925077", "seen": "2020-01-01 00:00"})
+        rows.append({"kind": "news", "id": "https://udn.com/news/story/7241/9925163", "date": today_s, "source": "聯合新聞網",
+                     "title": "單一來源資安同日同標", "url": "https://udn.com/news/story/7241/9925163", "seen": "2020-01-01 00:00"})
+        # 不同日、同標題、2 家來源：不折疊
+        rows.append({"kind": "news", "id": "https://cna.example/diffday", "date": today_s, "source": "中央社",
+                     "title": "跨日同標題資安新聞", "url": "https://cna.example/diffday", "seen": "2020-01-01 00:00"})
+        rows.append({"kind": "news", "id": "https://udn.com/news/story/1/2001", "date": yday_s, "source": "聯合新聞網",
+                     "title": "跨日同標題資安新聞", "url": "https://udn.com/news/story/1/2001", "seen": "2020-01-01 00:00"})
+        # 保留標點不誤併（.NET 與逗號差異）
+        rows.append({"kind": "news", "id": "https://cna.example/dotnet1", "date": today_s, "source": "中央社",
+                     "title": ".NET 漏洞修補公告", "url": "https://cna.example/dotnet1", "seen": "2020-01-01 00:00"})
+        rows.append({"kind": "news", "id": "https://udn.com/news/story/1/2002", "date": today_s, "source": "聯合新聞網",
+                     "title": "NET 漏洞修補公告", "url": "https://udn.com/news/story/1/2002", "seen": "2020-01-01 00:00"})
+        rows.append({"kind": "news", "id": "https://cna.example/comma1", "date": today_s, "source": "中央社",
+                     "title": "AI 晶片，大漲", "url": "https://cna.example/comma1", "seen": "2020-01-01 00:00"})
+        rows.append({"kind": "news", "id": "https://udn.com/news/story/1/2003", "date": today_s, "source": "聯合新聞網",
+                     "title": "AI 晶片 大漲", "url": "https://udn.com/news/story/1/2003", "seen": "2020-01-01 00:00"})
+        put(d, rows)
+        self.assertEqual(run(d, "export.py", "incoming").returncode, 0)
+        self.assertEqual(run(d, "build.py").returncode, 0)
+        r = subprocess.run([node, os.path.join(ROOT, "tests", "smoke_index_fold.js"), os.path.join(d, "_site", "index.html"), "--verify"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertIn("ok", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -18,7 +18,7 @@
 </div></div>
 <div class="wrap">
   <div id="status" role="status"></div>
-  <div class="bar" id="bar"><div class="seg" id="topic"></div><div class="seg" id="region"></div><div class="seg" id="source"></div><div class="seg" id="tier"></div><div class="seg" id="scope"></div><input type="search" id="q" placeholder="搜尋公司、代號、廠商、CVE、標題" aria-label="搜尋"></div>
+  <div class="bar" id="bar"><div class="seg" id="topic"></div><div class="seg" id="region"></div><div class="seg" id="fold"></div><div class="seg" id="source"></div><div class="seg" id="tier"></div><div class="seg" id="scope"></div><input type="search" id="q" placeholder="搜尋公司、代號、廠商、CVE、標題" aria-label="搜尋"></div>
   <main id="list"></main>
   <footer class="muted">
     <p id="note"></p>
@@ -60,16 +60,16 @@ const NOTES = {
   kev: 'CISA 已知遭利用漏洞清單（KEV）、TWCERT/CC 漏洞通告（臺灣廠商產品）與原廠安全通告近 90 天項目；Microsoft MSRC 只收命中 Zero Wire 簡報或近 90 天 KEV 的 CVE，Cisco、Fortinet、Synology、QNAP 收近 90 天官方通告。KEV 由 CISA 認定。「常用廠商」是本頁清單的比對結果，不代表你的環境受影響。CVSS（嚴重度，標版本與評分者；「第三方」指 NVD、CISA-ADP 以外的提供者）、EPSS（FIRST 估計未來 30 天被利用的機率，括號是分數日期）與「可自動化」「技術影響」（CISA 的 SSVC 評估）僅附於 KEV 項目，本站原樣引用、不研判；沒有標籤代表本站沒有該筆資料。',
   mops: '公司自己發布的重大訊息，本頁用公開的關鍵字規則挑選。2026-12-01 起取自證交所、櫃買開放資料（僅上市、上櫃），連結為觀測站首頁，請用代號與日期查詢。',
   official: '近 90 天。資安署、資安院、TACERT 的月報、週報與分析報告，CISA 公告（含工控系統通告）；金管會只收重大裁罰 RSS 中內文提到資訊或個資的案件。',
-  news: '近 14 天的媒體與廠商部落格標題與連結，含國際來源（英文標題原樣顯示）。「資安」「AI」只看標題用語或來源屬性，不代表事件認定；自由時報只收資安關鍵字搜尋結果，資安人只讀首頁、無發布日（日期為本站首次收到日）。',
+  news: '近 14 天的媒體與廠商部落格標題與連結，含國際來源（英文標題原樣顯示）。「資安」「AI」只看標題用語或來源屬性，不代表事件認定；自由時報只收資安關鍵字搜尋結果，資安人只讀首頁、無發布日（日期為本站首次收到日）。「折疊同日同標題」僅在畫面將同日、標題完全相同且至少兩家來源的項目收合為一列，展開仍可查看各來源原始連結；不影響總覽與統計筆數。',
   trend: '則數反映收錄與揭露的多寡，不是事件件數。',
 };
 const summary = () => {
   const span = rows => { const ds = rows.map(x => x.d).sort(); return ds.length ? `${ds[0]} 至 ${ds[ds.length - 1]}` : '無資料'; };
   return `本頁收錄：公司重訊 ${D.mops.length} 則（${span(D.mops)}）、官方資訊 ${D.official.length} 則（近 90 天）、新聞 ${D.news.filter(x => x.sec || x.ai).length} 則（近 14 天）、漏洞 ${vulns().length} 筆（近 90 天）；更新 ${D.built.replace(/-/g, '/')}。`;
 };
-const state = {view: 'home', topic: '資安或AI', region: '全部', source: '全部', tier: 'A', scope: '全部', kevScope: '全部', xrefOpen: false, q: '', limit: 60, period: null};
+const state = {view: 'home', topic: '資安或AI', region: '全部', fold: '逐則', source: '全部', tier: 'A', scope: '全部', kevScope: '全部', xrefOpen: false, q: '', limit: 60, period: null};
 
-function go(view) { state.view = view; state.limit = 60; state.source = '全部'; state.region = '全部'; state.period = null; state.xrefOpen = false; state.q = ''; $('q').value = ''; scrollTo(0, 0); draw(); }
+function go(view) { state.view = view; state.limit = 60; state.fold = '逐則'; state.source = '全部'; state.region = '全部'; state.period = null; state.xrefOpen = false; state.q = ''; $('q').value = ''; scrollTo(0, 0); draw(); }
 function seg(box, options, key) {
   box.replaceChildren(...options.map(([value, label]) =>
     el('button', {type: 'button', 'aria-pressed': state[key] === value, onclick: () => { state[key] = value; state.limit = 60; if (key === 'tier') state.period = null; if (key === 'topic' || key === 'region') state.source = '全部'; draw(); }}, label)));
@@ -84,8 +84,44 @@ function scoreTags(x, tag) {
     x.au && tag(`可自動化 ${x.au}`), x.im && tag(`技術影響 ${x.im}`)];
 }
 
+function foldNews(items) {
+  const groups = new Map();
+  for (const x of items) {
+    const k = `${x.d}\0${x.t}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(x);
+  }
+  const out = [], done = new Set();
+  for (const x of items) {
+    const k = `${x.d}\0${x.t}`;
+    const g = groups.get(k);
+    if (new Set(g.map(r => r.s)).size >= 2) {
+      if (!done.has(k)) {
+        done.add(k);
+        out.push({fold: true, d: g[0].d, t: g[0].t, items: g});
+      }
+    } else {
+      out.push(x);
+    }
+  }
+  return out;
+}
+
 function row(x) {
   const tag = (text, cls = '') => el('span', {class: 'tag ' + cls}, text);
+  if (x.fold) {
+    const anyNew = x.items.some(isNew);
+    const cves = [...new Set(x.items.flatMap(r => r.c || []))];
+    const vs = [...new Set(x.items.flatMap(r => r.v || []))];
+    const meta = [anyNew && tag('新增', 'new'), tag(`同日同標題 · ${x.items.length} 個連結`),
+      ...cves.map(c => tag(c, 'id')), ...vs.map(v => tag(v))].filter(Boolean);
+    const details = el('details', {class: 'fold-group'},
+      el('summary', {}, el('span', {class: 'fold-title'}, x.t), el('span', {class: 'meta'}, ...meta)),
+      el('div', {class: 'fold-list'}, ...x.items.map(r => el('div', {class: 'fold-item'},
+        el('span', {class: 'fold-src'}, short(r.s)), isNew(r) && tag('新增', 'new'), link(r.u, r.t)))));
+    return el('li', {class: 'folded'}, el('time', {class: 'date', datetime: x.d, title: x.d}, x.d.slice(5).replace('-', '/')),
+      el('div', {}, details));
+  }
   let who = null, meta = [];
   if (x.o) { who = `${x.o}（${x.c}）`; meta = [...x.w.map(w => tag(w)), !x.link && el('span', {}, `請以代號 ${x.c}、日期 ${x.d} 至觀測站查詢`)]; }
   else if (x.p) { who = x.t.startsWith(x.s) ? null : `${x.s} ${x.p}`;  // KEV 標題多半已含廠商名
@@ -265,6 +301,7 @@ function draw() {
   $('scope').hidden = v !== 'kev';
   $('topic').hidden = !isNews;
   $('region').hidden = !isNews;
+  $('fold').hidden = !isNews;
   $('source').hidden = !(isNews || v === 'official' || v === 'kev');
   if (!$('tier').hidden) seg($('tier'), [['A', '主旨明寫資安'], ['全部', '全部命中']], 'tier');
   $('note').textContent = (v === 'home' ? summary() + ' ' : '') + NOTES[v];
@@ -284,6 +321,7 @@ function draw() {
     items = items.filter(pass);
     seg($('region'), [['全部', '全部'], ['臺灣', '臺灣'], ['國際', '國際']], 'region');
     if (state.region !== '全部') items = items.filter(x => x.intl === (state.region === '國際'));
+    seg($('fold'), [['逐則', '逐則顯示'], ['折疊', '折疊同日同標題']], 'fold');
   }
   if (isNews || v === 'official') {
     seg($('source'), ['全部', ...new Set(D[v].map(x => x.s))].map(s => [s, short(s)]), 'source');
@@ -291,7 +329,8 @@ function draw() {
   }
   const q = state.q.trim();
   if (q) items = items.filter(x => norm([x.o, ...(Array.isArray(x.c) ? x.c : [x.c]), x.s, x.p, x.t].filter(Boolean).join(' ')).includes(norm(q)));
-  $('list').replaceChildren(...(v === 'kev' ? [xrefPanel(q)].filter(Boolean) : []), ...feed(items));
+  const display = isNews && state.fold === '折疊' ? foldNews(items) : items;
+  $('list').replaceChildren(...(v === 'kev' ? [xrefPanel(q)].filter(Boolean) : []), ...feed(display));
 }
 
 // 逾期在開頁當下計算：排程停掉時頁面不會重產，產頁時算的結果會一直顯示正常
@@ -314,7 +353,7 @@ if (hoursAgo(D.built) > STALE_PAGE_HOURS) { $('built').classList.add('stale'); $
 $('methodbody').append(
   el('span', {}, '公司重訊：主旨或內文命中公開的關鍵字規則才列入；「主旨明寫資安」是主旨直接出現資安用語的子集。'),
   el('span', {}, '已排除撞到「資安」二字的例行公告：公司名含資安的使用權資產、年報修訂、資安委員會人事、投資或增資資安公司。'),
-  el('span', {}, '新聞：標題或來源屬性命中資安或 AI 用語才列入；每則附原始連結，內容以原報導為準。'),
+  el('span', {}, '新聞：標題或來源屬性命中資安或 AI 用語才列入；每則附原始連結，內容以原報導為準。同一來源不同路徑或子網域的同篇技術重複會依窄規則去重；跨媒體同標題報導維持逐筆保留，新聞分頁可選配折疊檢視。'),
   el('span', {}, '本站不研判是否為資安事件，也不合併同一事件的多則公告。規則全文：', D.repo ? link(`https://github.com/${D.repo}/blob/main/rules.py`, 'rules.py') : 'rules.py'));
 $('fix').append('內容有誤或需要下架，請', D.repo ? link(`https://github.com/${D.repo}/issues`, '開 GitHub issue') : '聯絡維護者', '，7 天內處理。');
 const themeLabel = () => $('theme').textContent = document.documentElement.dataset.theme === 'light' ? '深色模式' : '淺色模式';
