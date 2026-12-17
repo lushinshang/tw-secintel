@@ -38,3 +38,4 @@
 {"automatable": "no", "cvss": ["3.1 NVD 9.9"], "date": "2026-12-16", "id": "CVE-2026-58072", "impact": "total", "source": "NVD", "title": "CVE-2026-58072", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-58072"}
 {"automatable": "no", "cvss": ["3.1 NVD 9.8"], "date": "2026-12-16", "id": "CVE-2026-58073", "impact": "total", "source": "NVD", "title": "CVE-2026-58073", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-58073"}
 {"automatable": "yes", "cvss": ["3.1 CISA-ADP 9.1"], "date": "2026-12-16", "id": "CVE-2026-86934", "impact": "total", "source": "NVD", "title": "CVE-2026-86934", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-86934"}
+{"automatable": "yes", "cvss": ["3.1 NVD 9.8"], "date": "2026-12-17", "id": "CVE-2026-151754", "impact": "total", "source": "NVD", "title": "CVE-2026-151754", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-151754"}
