@@ -41,3 +41,13 @@
 {"automatable": "no", "cvss": ["3.1 NVD 9.8"], "date": "2026-12-17", "id": "CVE-2026-133146", "impact": "total", "source": "NVD", "title": "CVE-2026-133146", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-133146"}
 {"automatable": "yes", "cvss": ["3.1 NVD 9.8"], "date": "2026-12-17", "id": "CVE-2026-151754", "impact": "total", "source": "NVD", "title": "CVE-2026-151754", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-151754"}
 {"automatable": "yes", "cvss": ["3.1 CISA-ADP 5.3"], "date": "2026-12-17", "id": "CVE-2026-154269", "impact": "partial", "source": "NVD", "title": "CVE-2026-154269", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-154269"}
+{"cvss": ["3.1 第三方 7.2"], "date": "2026-12-18", "id": "CVE-2026-146857", "source": "NVD", "title": "CVE-2026-146857", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-146857"}
+{"automatable": "no", "cvss": ["3.1 第三方 7.2"], "date": "2026-12-18", "id": "CVE-2026-146859", "impact": "total", "source": "NVD", "title": "CVE-2026-146859", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-146859"}
+{"automatable": "no", "cvss": ["3.1 第三方 9.9"], "date": "2026-12-18", "id": "CVE-2026-146868", "impact": "total", "source": "NVD", "title": "CVE-2026-146868", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-146868"}
+{"automatable": "yes", "cvss": ["3.1 第三方 6.5"], "date": "2026-12-18", "id": "CVE-2026-146879", "impact": "partial", "source": "NVD", "title": "CVE-2026-146879", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-146879"}
+{"automatable": "no", "cvss": ["3.1 第三方 9.0"], "date": "2026-12-18", "id": "CVE-2026-146888", "impact": "total", "source": "NVD", "title": "CVE-2026-146888", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-146888"}
+{"automatable": "no", "cvss": ["3.0 第三方 8.8"], "date": "2026-12-18", "id": "CVE-2026-152070", "impact": "total", "source": "NVD", "title": "CVE-2026-152070", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152070"}
+{"automatable": "no", "cvss": ["3.0 第三方 8.8"], "date": "2026-12-18", "id": "CVE-2026-152079", "impact": "total", "source": "NVD", "title": "CVE-2026-152079", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152079"}
+{"cvss": ["3.1 第三方 8.1"], "date": "2026-12-18", "id": "CVE-2026-155111", "source": "NVD", "title": "CVE-2026-155111", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-155111"}
+{"automatable": "no", "cvss": ["3.1 第三方 8.8"], "date": "2026-12-18", "id": "CVE-2026-155112", "impact": "total", "source": "NVD", "title": "CVE-2026-155112", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-155112"}
+{"cvss": ["3.1 第三方 7.8"], "date": "2026-12-18", "id": "CVE-2026-155117", "source": "NVD", "title": "CVE-2026-155117", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-155117"}
