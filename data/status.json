@@ -1,0 +1,390 @@
+{
+ "acs": {
+  "at": "2026-12-19 20:52",
+  "kept": 30,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 30,
+  "usual": 30
+ },
+ "acs_stats": {
+  "at": "2026-12-19 20:52",
+  "kept": 76,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 76,
+  "usual": 76
+ },
+ "anthropic": {
+  "at": "2026-12-19 20:55",
+  "kept": 45,
+  "last_ok": "2026-12-19 20:55",
+  "low": false,
+  "ok": true,
+  "parsed": 156,
+  "usual": 156
+ },
+ "bleeping": {
+  "at": "2026-12-19 20:54",
+  "kept": 15,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 15,
+  "usual": 15
+ },
+ "cisa": {
+  "at": "2026-12-19 20:54",
+  "kept": 30,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 30,
+  "usual": 30
+ },
+ "cisco": {
+  "at": "2026-12-19 20:54",
+  "kept": 50,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 50,
+  "usual": 50
+ },
+ "cna": {
+  "at": "2026-12-19 20:52",
+  "kept": 127,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 999,
+  "usual": 999
+ },
+ "crowdstrike": {
+  "at": "2026-12-19 20:54",
+  "kept": 10,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 10,
+  "usual": 10
+ },
+ "csn": {
+  "at": "2026-12-19 20:54",
+  "kept": 10,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 10,
+  "usual": 10
+ },
+ "deepmind": {
+  "at": "2026-12-19 20:55",
+  "kept": 10,
+  "last_ok": "2026-12-19 20:55",
+  "low": false,
+  "ok": true,
+  "parsed": 100,
+  "usual": 100
+ },
+ "epss": {
+  "at": "2026-12-19 20:52",
+  "kept": 137,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 137,
+  "usual": 137
+ },
+ "fortinet": {
+  "at": "2026-12-19 20:54",
+  "kept": 48,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 50,
+  "usual": 50
+ },
+ "fsc": {
+  "at": "2026-12-19 20:52",
+  "error": "HTTP 403",
+  "kept": 6,
+  "last_ok": "2026-12-18 10:25",
+  "low": false,
+  "ok": false,
+  "parsed": 10,
+  "usual": 10
+ },
+ "googleai": {
+  "at": "2026-12-19 20:55",
+  "kept": 18,
+  "last_ok": "2026-12-19 20:55",
+  "low": false,
+  "ok": true,
+  "parsed": 20,
+  "usual": 20
+ },
+ "huggingface": {
+  "at": "2026-12-19 20:55",
+  "kept": 22,
+  "last_ok": "2026-12-19 20:55",
+  "low": true,
+  "ok": true,
+  "parsed": 100,
+  "usual": 944
+ },
+ "isec": {
+  "at": "2026-12-19 20:54",
+  "kept": 5,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 5,
+  "usual": 5
+ },
+ "ithome": {
+  "at": "2026-12-19 20:52",
+  "kept": 42,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 60,
+  "usual": 60
+ },
+ "kev": {
+  "at": "2026-12-19 20:52",
+  "kept": 1861,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 1861,
+  "usual": 1861
+ },
+ "ltn": {
+  "at": "2026-12-19 20:52",
+  "kept": 49,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 265,
+  "usual": 265
+ },
+ "mittr": {
+  "at": "2026-12-19 20:55",
+  "kept": 10,
+  "last_ok": "2026-12-19 20:55",
+  "low": false,
+  "ok": true,
+  "parsed": 10,
+  "usual": 10
+ },
+ "mops_otc": {
+  "at": "2026-12-19 20:51",
+  "kept": 0,
+  "last_ok": "2026-12-19 20:51",
+  "low": false,
+  "ok": true,
+  "parsed": 87,
+  "usual": 87
+ },
+ "mops_sii": {
+  "at": "2026-12-19 20:51",
+  "kept": 0,
+  "last_ok": "2026-12-19 20:51",
+  "low": false,
+  "ok": true,
+  "parsed": 199,
+  "usual": 199
+ },
+ "msrc": {
+  "at": "2026-12-19 20:54",
+  "kept": 9,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 6122,
+  "usual": 6122
+ },
+ "nics": {
+  "at": "2026-12-19 20:52",
+  "kept": 75,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 75,
+  "usual": 75
+ },
+ "nist": {
+  "at": "2026-12-19 20:55",
+  "kept": 2,
+  "last_ok": "2026-12-19 20:55",
+  "low": false,
+  "ok": true,
+  "parsed": 40,
+  "usual": 40
+ },
+ "nownews": {
+  "at": "2026-12-19 20:52",
+  "kept": 66,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 760,
+  "usual": 760
+ },
+ "nvd": {
+  "at": "2026-12-19 20:52",
+  "kept": 147,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 1863,
+  "usual": 1863
+ },
+ "openai": {
+  "at": "2026-12-19 20:54",
+  "kept": 36,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 1481,
+  "usual": 1481
+ },
+ "openai_dev": {
+  "at": "2026-12-19 20:55",
+  "kept": 10,
+  "last_ok": "2026-12-19 20:55",
+  "low": false,
+  "ok": true,
+  "parsed": 42,
+  "usual": 42
+ },
+ "owasp_genai": {
+  "at": "2026-12-19 20:54",
+  "kept": 2,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 10,
+  "usual": 10
+ },
+ "qnap": {
+  "at": "2026-12-19 20:54",
+  "kept": 3,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 20,
+  "usual": 20
+ },
+ "synology": {
+  "at": "2026-12-19 20:54",
+  "kept": 11,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 451,
+  "usual": 451
+ },
+ "tacert": {
+  "at": "2026-12-19 20:52",
+  "kept": 51,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 51,
+  "usual": 51
+ },
+ "talos": {
+  "at": "2026-12-19 20:54",
+  "kept": 6,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 15,
+  "usual": 15
+ },
+ "technews": {
+  "at": "2026-12-19 20:54",
+  "kept": 43,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 80,
+  "usual": 80
+ },
+ "techorange": {
+  "at": "2026-12-19 20:54",
+  "kept": 16,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 20,
+  "usual": 20
+ },
+ "thn": {
+  "at": "2026-12-19 20:54",
+  "kept": 50,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 50,
+  "usual": 50
+ },
+ "trendtw": {
+  "at": "2026-12-19 20:54",
+  "kept": 10,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 100,
+  "usual": 100
+ },
+ "tvbs": {
+  "at": "2026-12-19 20:52",
+  "kept": 62,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 647,
+  "usual": 647
+ },
+ "twcert": {
+  "at": "2026-12-19 20:54",
+  "kept": 8,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 20,
+  "usual": 20
+ },
+ "udn": {
+  "at": "2026-12-19 20:52",
+  "kept": 86,
+  "last_ok": "2026-12-19 20:52",
+  "low": false,
+  "ok": true,
+  "parsed": 1000,
+  "usual": 1000
+ },
+ "unit42": {
+  "at": "2026-12-19 20:54",
+  "kept": 7,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 15,
+  "usual": 15
+ },
+ "zerowire": {
+  "at": "2026-12-19 20:54",
+  "kept": 19,
+  "last_ok": "2026-12-19 20:54",
+  "low": false,
+  "ok": true,
+  "parsed": 20,
+  "usual": 20
+ }
+}
