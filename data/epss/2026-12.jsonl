@@ -71,3 +71,4 @@
 {"date": "2026-12-30", "epss": "0.010240000", "id": "CVE-2026-160618", "percentile": "0.654520000", "scored": "2026-12-31", "source": "FIRST EPSS", "title": "CVE-2026-160618", "url": "https://api.first.org/data/v1/epss?cve=CVE-2026-160618"}
 {"date": "2026-12-30", "epss": "0.038910000", "id": "CVE-2026-160619", "percentile": "0.908770000", "scored": "2026-12-31", "source": "FIRST EPSS", "title": "CVE-2026-160619", "url": "https://api.first.org/data/v1/epss?cve=CVE-2026-160619"}
 {"date": "2026-12-30", "epss": "0.016930000", "id": "CVE-2026-94182", "percentile": "0.785880000", "scored": "2026-12-31", "source": "FIRST EPSS", "title": "CVE-2026-94182", "url": "https://api.first.org/data/v1/epss?cve=CVE-2026-94182"}
+{"date": "2026-12-31", "epss": "0.014460000", "id": "CVE-2026-160777", "percentile": "0.749470000", "scored": "2026-12-31", "source": "FIRST EPSS", "title": "CVE-2026-160777", "url": "https://api.first.org/data/v1/epss?cve=CVE-2026-160777"}

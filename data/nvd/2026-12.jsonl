@@ -71,3 +71,4 @@
 {"automatable": "no", "cvss": ["3.1 NVD 4.9"], "date": "2026-12-30", "id": "CVE-2026-160618", "impact": "partial", "source": "NVD", "title": "CVE-2026-160618", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-160618"}
 {"automatable": "yes", "cvss": ["3.1 NVD 9.8"], "date": "2026-12-30", "id": "CVE-2026-160619", "impact": "total", "source": "NVD", "title": "CVE-2026-160619", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-160619"}
 {"automatable": "yes", "cvss": ["3.1 NVD 9.8"], "date": "2026-12-30", "id": "CVE-2026-94182", "impact": "total", "source": "NVD", "title": "CVE-2026-94182", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-94182"}
+{"automatable": "yes", "cvss": ["3.1 第三方 9.8"], "date": "2026-12-31", "id": "CVE-2026-160777", "impact": "total", "source": "NVD", "title": "CVE-2026-160777", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-160777"}
