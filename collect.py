@@ -549,11 +549,16 @@ def cisa(_):
     return rows, n
 
 
+def seed_cves(since):
+    """近 120 天 Zero Wire 簡報與 since 起列入 KEV 的 CVE；自己抓一次，不靠 repo 裡的舊資料。"""
+    return ({c for r in feed("Cloudflare Zero Wire", ZEROWIRE_RSS, days=120, cves=True)[0] for c in r.get("cves", [])}
+            | {r["id"] for r in kev(None)[0] if r["date"] >= since and is_cve(r["id"])})
+
+
 def msrc(_):
     """Microsoft MSRC RSS：只留近 90 天內命中 Zero Wire 簡報或近 90 天 KEV 的 CVE；同公告保留最新修訂日。"""
     since = score_since()
-    seeds = ({c for r in feed("Cloudflare Zero Wire", ZEROWIRE_RSS, days=120, cves=True)[0] for c in r.get("cves", [])}
-             | {r["id"] for r in kev(None)[0] if r["date"] >= since and is_cve(r["id"])})
+    seeds = seed_cves(since)
     rows, total = _parse_feed(MSRC_RSS)
     out = {}
     for it, u, t, d in rows:
@@ -565,6 +570,66 @@ def msrc(_):
             if not prev or d > prev["date"]:
                 out[u] = rec("Microsoft MSRC", d, t, u, cves=found)
     return list(out.values()), total
+
+
+REDHAT_API = "https://access.redhat.com/hydra/rest/securitydata/cve.json"
+REDHAT_PAUSE = 10  # 秒；robots.txt 的 Crawl-delay
+REDHAT_PER_PAGE = 1000
+REDHAT_MAX_PAGES = 20  # 近 90 天約 4 頁；超過代表分頁不正常
+REDHAT_TITLE_MAX = 200  # 超過就不像短標題，改用 CVE 編號（不截斷）
+REDHAT_NEWS_SEEDS = ("bleeping", "thn", "csn")
+
+
+def redhat_rows(since):
+    """Red Hat Security Data API 的完整分頁；任何一頁不正常就丟例外，不回傳部分資料。"""
+    out, seen = [], set()
+    for page in range(1, REDHAT_MAX_PAGES + 1):
+        if page > 1:
+            time.sleep(REDHAT_PAUSE)
+        q = urllib.parse.urlencode({"severity": "critical,important", "after": since,
+                                    "per_page": REDHAT_PER_PAGE, "page": page}, safe=",")
+        rows = json.loads(get(f"{REDHAT_API}?{q}", tries=1))  # get() 的重試間隔可能短於 10 秒，失敗就等下一輪
+        if not isinstance(rows, list) or not all(isinstance(x, dict) for x in rows):
+            raise ValueError(f"Red Hat API 第 {page} 頁回傳的不是清單")
+        if not rows:
+            return out
+        sign = tuple(x["CVE"] for x in rows)
+        if sign in seen:
+            raise ValueError(f"Red Hat API 第 {page} 頁與前面重複")
+        seen.add(sign)
+        out += rows
+        if len(rows) < REDHAT_PER_PAGE:
+            return out
+    raise ValueError(f"Red Hat API 超過 {REDHAT_MAX_PAGES} 頁仍未結束")
+
+
+def redhat(_):
+    """Red Hat CVE：critical 全收，important 只收命中 Zero Wire、近 90 天 KEV 或三家資安新聞 RSS 的 CVE。
+
+    API 的 bugzilla_description 當標題；嚴重度只用來篩選，不寫出。
+    """
+    since, today = score_since(), dt.datetime.now(TPE).date().isoformat()
+    seeds = seed_cves(since)
+    for name in REDHAT_NEWS_SEEDS:
+        try:
+            seeds |= {c for r in SOURCES[name][1](None)[0] for c in r.get("cves", [])}
+        except (OSError, ValueError) as e:  # 新聞只是補充；失敗會記在該來源自己的狀態
+            print(f"[redhat] 略過 {name} 的 CVE：{type(e).__name__}", flush=True)
+    rows = redhat_rows(since)
+    valid = {}
+    for x in rows:
+        cve, d = x["CVE"], feed_date(str(x["public_date"]))
+        if x["severity"] in ("critical", "important") and is_cve(cve) and since <= d <= today:
+            valid.setdefault(cve, (x, d))
+    if not valid:
+        raise ValueError(f"Red Hat API 的 {len(rows)} 筆沒有一筆符合格式與日期，欄位可能改了")
+    out = []
+    for cve, (x, d) in valid.items():
+        if x["severity"] == "critical" or cve in seeds:
+            title = " ".join((x["bugzilla_description"] or "").split())
+            u = "https://access.redhat.com/security/cve/" + cve
+            out.append(rec("Red Hat", d, title if 0 < len(title) <= REDHAT_TITLE_MAX else cve, u, cves=[cve]))
+    return out, len(rows)
 
 
 def cisco(_):
@@ -631,14 +696,15 @@ SOURCES = {
     "fortinet": ("official", lambda a: feed("Fortinet PSIRT", "https://www.fortiguard.com/rss/ir.xml", days=90, cves=True)),
     "synology": ("official", lambda a: feed("Synology", "https://www.synology.com/api/rssfeed/security/en-global", days=90, cves=True)),
     "qnap": ("official", lambda a: feed("QNAP", "https://www.qnap.com/en/security-advisory/feed", days=90, cves=True)),
+    "redhat": ("official", redhat),
     "unit42": ("news", lambda a: feed("Unit 42", "https://unit42.paloaltonetworks.com/feed/")),
     "talos": ("news", lambda a: feed("Cisco Talos", "https://blog.talosintelligence.com/rss/")),
     "crowdstrike": ("news", lambda a: feed("CrowdStrike", "https://www.crowdstrike.com/en-us/blog/feed")),
     "zerowire": ("news", lambda a: feed("Cloudflare Zero Wire", ZEROWIRE_RSS, days=120, cves=True)),
     "trendtw": ("news", lambda a: feed("趨勢科技", "https://blog.trendmicro.com.tw/?feed=rss2", days=60)),
-    "bleeping": ("news", lambda a: feed("BleepingComputer", "https://www.bleepingcomputer.com/feed/")),
-    "thn": ("news", lambda a: feed("The Hacker News", "https://feeds.feedburner.com/TheHackersNews")),
-    "csn": ("news", lambda a: feed("Cybersecurity News", "https://cybersecuritynews.com/feed/")),
+    "bleeping": ("news", lambda a: feed("BleepingComputer", "https://www.bleepingcomputer.com/feed/", cves=True)),
+    "thn": ("news", lambda a: feed("The Hacker News", "https://feeds.feedburner.com/TheHackersNews", cves=True)),
+    "csn": ("news", lambda a: feed("Cybersecurity News", "https://cybersecuritynews.com/feed/", cves=True)),
     "isec": ("news", informationsecurity),
     "technews": ("news", technews),
     "techorange": ("news", lambda a: feed("科技報橘", "https://techorange.com/feed/", TOPIC)),
