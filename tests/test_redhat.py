@@ -126,12 +126,12 @@ class Paging(RedHatCase):
 
 
 class Selection(RedHatCase):
-    def test_important_needs_a_seed_and_lower_severities_are_dropped(self):
+    def test_important_needs_a_seed_or_kernel_and_lower_severities_are_dropped(self):
         rows, parsed = self.fetch([[item(20001), item(20002, "important")],
                                    [item(SEED_ZW, "important"), item(SEED_KEV, "important")],
                                    [item(SEED_NEWS, "important"), item("CVE-2026-10003", "important")],
-                                   [item(20003, "low")]])
-        self.assertEqual(set(rows), {"CVE-2026-20001", SEED_ZW, SEED_KEV, SEED_NEWS})
+                                   [item(20004, "important", title="kernel: improper ICMP error handling")]])
+        self.assertEqual(set(rows), {"CVE-2026-20001", "CVE-2026-20004", SEED_ZW, SEED_KEV, SEED_NEWS})
         self.assertEqual(parsed, 7)
 
     def test_low_and_moderate_are_dropped_even_when_seeded(self):

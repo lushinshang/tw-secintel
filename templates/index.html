@@ -58,7 +58,7 @@ const KINDS = [
 const VIEWS = [['home', '總覽'], ...KINDS.map(k => [k.key, k.name]), ['trend', '趨勢']];
 const NOTES = {
   home: '「新增」是本站近 24 小時內第一次收到的項目，不一定是當天發布；排定每天臺北時間 07、11、15、19 時收集，實際時間常有延遲。',
-  kev: 'CISA 已知遭利用漏洞清單（KEV）、TWCERT/CC 漏洞通告（臺灣廠商產品）與原廠安全通告近 90 天項目；Microsoft MSRC 只收命中 Zero Wire 簡報或近 90 天 KEV 的 CVE，Cisco、Fortinet、Synology、QNAP 收近 90 天官方通告；Red Hat 收近 90 天評為 critical 的 CVE，important 只收命中 Zero Wire 簡報、近 90 天 KEV 或部分國際資安新聞所列 CVE 者。KEV 由 CISA 認定。「常用廠商」是本頁清單的比對結果，不代表你的環境受影響。CVSS（嚴重度，標版本與評分者；「第三方」指 NVD、CISA-ADP 以外的提供者）、EPSS（FIRST 估計未來 30 天被利用的機率，括號是分數日期）與「可自動化」「技術影響」（CISA 的 SSVC 評估）僅附於 KEV 項目，本站原樣引用、不研判；沒有標籤代表本站沒有該筆資料。',
+  kev: 'CISA 已知遭利用漏洞清單（KEV）、TWCERT/CC 漏洞通告（臺灣廠商產品）與原廠安全通告近 90 天項目；Microsoft MSRC 只收命中 Zero Wire 簡報或近 90 天 KEV 的 CVE，Cisco、Fortinet、Synology、QNAP 收近 90 天官方通告；Red Hat 收近 90 天評為 critical 的 CVE，important 收標題含 kernel，或命中 Zero Wire 簡報、近 90 天 KEV 或部分國際資安新聞所列 CVE 者。KEV 由 CISA 認定。「常用廠商」是本頁清單的比對結果，不代表你的環境受影響。CVSS（嚴重度，標版本與評分者；「第三方」指 NVD、CISA-ADP 以外的提供者）、EPSS（FIRST 估計未來 30 天被利用的機率，括號是分數日期）與「可自動化」「技術影響」（CISA 的 SSVC 評估）僅附於 KEV 項目，本站原樣引用、不研判；沒有標籤代表本站沒有該筆資料。',
   mops: '公司自己發布的重大訊息，本頁用公開的關鍵字規則挑選。2026-12-01 起取自證交所、櫃買開放資料（僅上市、上櫃），連結為觀測站首頁，請用代號與日期查詢。',
   official: '近 90 天。資安署、資安院、TACERT 的月報、週報與分析報告，CISA 公告（含工控系統通告）；金管會只收重大裁罰 RSS 中內文提到資訊或個資的案件。',
   news: '近 14 天的媒體與廠商部落格標題與連結，含國際來源（英文標題原樣顯示）。「資安」「AI」只看標題用語或來源屬性，不代表事件認定；自由時報只收資安關鍵字搜尋結果，資安人只讀首頁、無發布日（日期為本站首次收到日）。「折疊同日同標題」僅在畫面將同日、標題完全相同且至少兩家來源的項目收合為一列，展開仍可查看各來源原始連結；不影響總覽與統計筆數。',
@@ -156,7 +156,7 @@ function xrefPanel(q) {
   });
   const box = el('details', {class: 'panel xref', ontoggle: () => { state.xrefOpen = box.open; }},
     el('summary', {}, `同一 CVE 的公開來源對照（${list.length} 個 CVE 跨 2 個以上來源）`),
-    el('p', {class: 'xref-note'}, '僅統計近 90 天內明列 CVE 編號且出現在 2 個以上來源的項目（每來源顯示最新一則連結）；公告則數與去重 CVE 數分開計算。註：Microsoft MSRC 本即依 Cloudflare Zero Wire 或近期 KEV 篩選，兩者重疊不屬獨立佐證；Red Hat 的 important 項目也是依 Zero Wire、KEV 或資安新聞篩選，同理。'),
+    el('p', {class: 'xref-note'}, '僅統計近 90 天內明列 CVE 編號且出現在 2 個以上來源的項目（每來源顯示最新一則連結）；公告則數與去重 CVE 數分開計算。註：Microsoft MSRC 本即依 Cloudflare Zero Wire 或近期 KEV 篩選，兩者重疊不屬獨立佐證；Red Hat 命中 seed 的 important 項目同理。'),
     el('ul', {class: 'feed'}, ...items));
   if (state.xrefOpen) box.open = true;
   return box;

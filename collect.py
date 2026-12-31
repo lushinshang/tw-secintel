@@ -578,6 +578,7 @@ REDHAT_PER_PAGE = 1000
 REDHAT_MAX_PAGES = 20  # 近 90 天約 4 頁；超過代表分頁不正常
 REDHAT_TITLE_MAX = 200  # 超過就不像短標題，改用 CVE 編號（不截斷）
 REDHAT_NEWS_SEEDS = ("bleeping", "thn", "csn")
+REDHAT_KERNEL = re.compile(r"\bkernel\b", re.I)  # 補上未進 KEV 的 Linux 核心重大漏洞（如 CVE-2026-157840）
 
 
 def redhat_rows(since):
@@ -604,7 +605,7 @@ def redhat_rows(since):
 
 
 def redhat(_):
-    """Red Hat CVE：critical 全收，important 只收命中 Zero Wire、近 90 天 KEV 或三家資安新聞 RSS 的 CVE。
+    """Red Hat CVE：critical 全收；important 收標題含 kernel 或命中 Zero Wire、近 90 天 KEV、三家資安新聞 RSS 的 CVE。
 
     API 的 bugzilla_description 當標題；嚴重度只用來篩選，不寫出。
     """
@@ -625,8 +626,8 @@ def redhat(_):
         raise ValueError(f"Red Hat API 的 {len(rows)} 筆沒有一筆符合格式與日期，欄位可能改了")
     out = []
     for cve, (x, d) in valid.items():
-        if x["severity"] == "critical" or cve in seeds:
-            title = " ".join((x["bugzilla_description"] or "").split())
+        title = " ".join((x["bugzilla_description"] or "").split())
+        if x["severity"] == "critical" or cve in seeds or REDHAT_KERNEL.search(title):
             u = "https://access.redhat.com/security/cve/" + cve
             out.append(rec("Red Hat", d, title if 0 < len(title) <= REDHAT_TITLE_MAX else cve, u, cves=[cve]))
     return out, len(rows)
