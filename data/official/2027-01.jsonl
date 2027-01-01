@@ -1,0 +1,1 @@
+{"cves": ["CVE-2026-163598"], "date": "2027-01-01", "id": "https://access.redhat.com/security/cve/CVE-2026-163598", "seen": "2027-01-01 23:32", "source": "Red Hat", "title": "perl-cpanel-json-xs: perl-cpanel-json-xs: Memory corruption via crafted object deserialization", "url": "https://access.redhat.com/security/cve/CVE-2026-163598"}
