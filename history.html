@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>歷史查詢｜資訊資安情資彙整</title>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'; } catch (e) {}</script>
+<style>
+:root{--bg:#0e1621;--panel:#16212f;--raise:#1e2c3d;--line:#26364a;--ink:#e6edf5;--muted:#93a7bf;--link:#e6edf5;--accent:#4cc2ff;
+  --kev:#e66767;--mops:#3987e5;--official:#c98500;--news:#199e70;--warn:#ffc15c;--warnbg:#33270f;--ok:#3fbf8f;color-scheme:dark}
+:root[data-theme=light]{--bg:#eef1f5;--panel:#fff;--raise:#f4f6f9;--line:#d6dde7;--ink:#0f1b2a;--muted:#52637a;--link:#0f1b2a;--accent:#0b66ad;
+  --kev:#d03b3b;--mops:#2a78d6;--official:#b97800;--news:#0e8a62;--warn:#7a4b00;--warnbg:#fff1d6;--ok:#0e8a62;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+.mono,.date,.id{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 56px}
+a{color:var(--link);text-decoration:none;overflow-wrap:anywhere}
+a:hover{color:var(--accent);text-decoration:underline}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.col:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding-top:14px;padding-bottom:10px}
+h1{font-size:19px;margin:0;display:flex;align-items:center;gap:10px}
+h1 svg{width:22px;height:22px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.8}
+.state{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:13px;color:var(--muted)}
+.state i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
+.state i.bad{background:var(--warn)}
+.state button,.state a{color:var(--muted);text-decoration:underline;font-size:13px}
+nav{display:flex;width:100%;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav button,nav a{flex:none;white-space:nowrap;padding:5px 14px;border-radius:6px;color:var(--muted);text-decoration:none}
+nav button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:600}
+
+.state .stale{color:var(--warn);font-weight:600}
+.marks{margin:6px 0 0;padding-left:22px;font-size:12px}
+.alert{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:8px 12px;margin-top:12px;font-size:13px}
+h2{font-size:15px;margin:0}
+.section{margin:18px 0 8px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+
+/* 近 24 小時新增：一條分四格的訊號列 */
+.signal{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.signal button{text-align:left;padding:12px 14px;border-left:1px solid var(--line);border-top:3px solid var(--c)}
+.signal button:first-child{border-left:0}
+.signal button:hover{background:var(--raise)}
+.signal b{display:block;font-size:30px;line-height:1.25;font-variant-numeric:tabular-nums}
+.signal b.zero{color:var(--muted)}
+.signal span{display:block;font-size:13px;color:var(--muted)}
+.signal strong{display:block;font-size:14px;font-weight:600}
+.spark{display:flex;align-items:flex-end;gap:2px;height:28px;margin:8px 0 2px}
+.spark i{flex:1;background:var(--c);min-height:1px;border-radius:1px 1px 0 0;opacity:.85}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0}
+.panel>header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.panel>header h2::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:8px}
+.panel>header button{margin-left:auto;font-size:13px;color:var(--accent)}
+
+ul.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:9px 12px;border-top:1px solid var(--line)}
+.feed li:first-child{border-top:0}
+.feed li:hover{background:var(--raise)}
+.date{font-size:12px;color:var(--muted);padding-top:3px}
+.who{font-weight:600;margin-right:8px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:3px;font-size:12px;color:var(--muted)}
+.tag{border:1px solid var(--line);border-radius:4px;padding:0 6px;line-height:1.6}
+.tag.new{border-color:var(--accent);color:var(--accent)}
+.tag.hot{border-color:var(--kev);color:var(--kev)}
+.empty{padding:14px 12px;color:var(--muted);font-size:13px;margin:0}
+.more{display:block;width:100%;padding:9px;color:var(--accent);border-top:1px solid var(--line)}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.seg{display:flex;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px}
+.seg button{padding:3px 10px;border-radius:4px;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:600}
+input[type=search],select{font-size:14px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+input[type=search]{flex:1;min-width:180px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.card h2{margin-bottom:2px}
+.card-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin-bottom:4px}
+.card-head h2{margin:0}
+.card .muted{margin:0 0 8px}
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--muted);font-size:11px}
+.col.pick{cursor:pointer}
+.col:hover .hit,.col.sel .hit{fill:var(--raise)}
+.col.sel .hit{stroke:var(--accent)}
+details summary{cursor:pointer;color:var(--accent);font-size:13px}
+.xref{margin-bottom:12px}
+.xref>summary{padding:10px 12px;font-weight:600;color:var(--ink)}
+.xref-note{padding:8px 12px;margin:0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.xref-title{margin:2px 0 4px;overflow-wrap:anywhere}
+.xref-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12px}
+.xref-links a{border:1px solid var(--line);border-radius:4px;padding:1px 7px;background:var(--raise);white-space:nowrap}
+.fold-group>summary{list-style:none;cursor:pointer;color:var(--ink);font-size:15px}
+.fold-group>summary::-webkit-details-marker{display:none}
+.fold-title{display:block;overflow-wrap:anywhere}
+.fold-title::before{content:"▸ ";color:var(--accent);font-size:13px}
+.fold-group[open] .fold-title::before{content:"▾ "}
+.fold-list{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
+.fold-item{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:14px}
+.fold-src{color:var(--muted);font-size:12px;white-space:nowrap;border:1px solid var(--line);border-radius:4px;padding:0 6px;line-height:1.6}
+.nums .sick{color:var(--warn)}
+.nums{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px;font-size:12px;color:var(--muted)}
+footer{margin-top:18px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:6px;font-size:12px;white-space:pre;display:none;z-index:9}
+
+@media (max-width:760px){
+  .signal{grid-template-columns:1fr 1fr}
+  .signal button:nth-child(3){border-left:0}
+  .grid{grid-template-columns:1fr}
+  .state{margin-left:0;width:100%}
+  nav{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
+  nav button,nav a{padding:5px 0;text-align:center}
+  .feed li{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:9px 10px}
+}
+
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <h1>歷史查詢</h1>
+  <div class="state"><a href="index.html">回最新情資</a></div>
+</div></div>
+<div class="wrap">
+<p class="muted">整理公開資訊並附原始連結，不研判是否為資安事件。新聞自本頁開始收集後累積，較早月份不完整。</p>
+<div class="bar">
+<select id="kind" aria-label="類別"><option value="mops">公司重訊</option><option value="official">官方與原廠通告</option><option value="news">新聞</option><option value="kev">漏洞（KEV）</option></select>
+<label>起 <select id="from"></select></label><label>迄 <select id="to"></select></label>
+<input type="search" id="q" placeholder="搜尋公司、代號、廠商、CVE、標題" aria-label="搜尋">
+</div>
+<p class="muted" id="count" role="status"></p>
+<main id="list"></main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let manifest = {}, rows = [], limit = 100, seq = 0;
+const cache = {};
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? n[k] = v : n.setAttribute(k, v);
+  n.append(...kids.filter(k => k !== null && k !== ''));
+  return n;
+}
+const link = (u, t) => /^https?:\/\//.test(u) ? el('a', {href: u, target: '_blank', rel: 'noopener noreferrer'}, t) : el('span', {}, t);
+async function month(kind, m) {
+  const key = `${kind}/${m}`;
+  if (!cache[key]) {
+    const r = await fetch(`data/${key}.jsonl`);
+    if (!r.ok) throw new Error(`${key}: HTTP ${r.status}`);
+    cache[key] = (await r.text()).split('\n').filter(Boolean).map(l => JSON.parse(l));
+  }
+  return cache[key];
+}
+function render() {
+  const norm = t => t.toLowerCase().replace(/臺/g, '台'); // 台／臺視為同一字
+  const q = norm($('q').value.trim());
+  const hit = q ? rows.filter(x => [x.org, x.code, x.vendor, x.product, x.id, x.source, x.title, ...(x.cves || [])].filter(Boolean).map(norm).join(' ').includes(q)) : rows;
+  $('count').textContent = `${hit.length} 筆`;
+  const nodes = [el('ul', {class: 'feed'}, ...hit.slice(0, limit).map(x => el('li', {},
+    el('time', {class: 'date', datetime: x.date}, x.date.slice(5).replace('-', '/')),
+    el('div', {},
+      el('div', {}, x.org ? el('span', {class: 'who'}, `${x.org}（${x.code}）`) : x.vendor && !x.title.startsWith(x.vendor) ? el('span', {class: 'who'}, `${x.vendor} ${x.product}`) : '', link(x.url, x.title)),
+      el('div', {class: 'meta'}, el('span', {class: 'id'}, x.date.slice(0, 4)), el('span', {class: x.vendor ? 'id' : ''}, x.vendor ? x.id : x.source), ...(x.cves || []).map(c => el('span', {class: 'tag id'}, c))))))) ];
+  if (hit.length > limit) nodes.push(el('button', {class: 'more', onclick: () => { limit += 200; render(); }}, `顯示更多（還有 ${hit.length - limit} 則）`));
+  $('list').replaceChildren(el('section', {class: 'panel'}, ...(hit.length ? nodes : [el('p', {class: 'empty'}, '沒有符合的項目。放寬月份或清空搜尋試試。')])));
+}
+async function load() {
+  const mine = ++seq, kind = $('kind').value, [a, b] = [$('from').value, $('to').value].sort();
+  $('count').textContent = '讀取中…';
+  try {
+    const parts = await Promise.all((manifest[kind] || []).filter(m => m >= a && m <= b).map(m => month(kind, m)));
+    if (mine !== seq) return;
+    rows = parts.flat().sort((x, y) => y.date.localeCompare(x.date));
+    limit = 100;
+    render();
+  } catch (e) { if (mine === seq) { $('count').textContent = `讀取失敗：${e.message}`; $('list').replaceChildren(); } }
+}
+function months() {
+  const ms = manifest[$('kind').value] || [];
+  for (const id of ['from', 'to']) $(id).replaceChildren(...ms.slice().reverse().map(m => el('option', {value: m}, m)));
+  if (ms.length) { $('from').value = ms[Math.max(0, ms.length - 12)]; $('to').value = ms[ms.length - 1]; }
+  load();
+}
+fetch('data/manifest.json').then(r => r.json()).then(m => { manifest = m; months(); }).catch(() => $('count').textContent = '目前沒有資料。');
+$('kind').onchange = months;
+$('from').onchange = $('to').onchange = load;
+$('q').oninput = () => { limit = 100; render(); };
+</script>
+</body>
+</html>
